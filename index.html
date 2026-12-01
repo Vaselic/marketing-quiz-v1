@@ -1,0 +1,3202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MarketingIQ | Faculty Challenge</title>
+  <!-- QR code library (with offline fallback in the script below) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f1220;
+      --bg-soft: #151a2e;
+      --card: #1b2138;
+      --border: #2a3150;
+      --text: #eef0f8;
+      --muted: #9aa3c0;
+      --primary: #6366f1;
+      --primary-hover: #818cf8;
+      --success: #22c55e;
+      --success-soft: rgba(34, 197, 94, 0.12);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.12);
+      --radius: 16px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(1200px 800px at 20% 10%, #1c2342 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      overflow-x: hidden;
+    }
+
+    /* Decorative orbs */
+    .background-decor {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(90px);
+      opacity: 0.35;
+    }
+    .orb-1 {
+      width: 420px;
+      height: 420px;
+      background: #6366f1;
+      top: -120px;
+      right: -100px;
+    }
+    .orb-2 {
+      width: 340px;
+      height: 340px;
+      background: #0ea5e9;
+      bottom: -140px;
+      left: -80px;
+    }
+    .orb-3 {
+      width: 260px;
+      height: 260px;
+      background: #a855f7;
+      top: 40%;
+      left: 55%;
+      opacity: 0.2;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 680px;
+    }
+
+    .screen {
+      display: none;
+      animation: fadeIn 0.35s ease;
+    }
+
+    /* Fixed full-viewport screens: the active screen becomes a fixed
+       overlay that centers its card and scrolls internally if the card is
+       taller than the phone screen. margin:auto keeps the card centered
+       when it fits and keeps the top reachable when it overflows. */
+    .screen.active {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 16px;
+    }
+    .screen.active > .card {
+      margin: auto;
+      width: 100%;
+      max-width: 640px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Card */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+
+    .hero {
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(99, 102, 241, 0.15);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      color: #c7d2fe;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: 2.4rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      line-height: 1.6;
+      margin-bottom: 26px;
+    }
+
+    .subtitle strong {
+      color: var(--text);
+    }
+
+    /* Stats */
+    .stats-row {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+
+    .stat {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 22px;
+      min-width: 110px;
+    }
+
+    .stat-value {
+      display: block;
+      font-size: 1.7rem;
+      font-weight: 800;
+      color: var(--primary-hover);
+    }
+
+    .stat-label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 34px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+      box-shadow: 0 8px 24px rgba(99, 102, 241, 0.35);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    /* QR code section - shown only on large screens (projector/desktop),
+       hidden on phones so players don't see it after scanning */
+    .qr-section {
+      margin-top: 28px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+    }
+
+    .qr-divider {
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 18px;
+    }
+
+    .qr-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    #qrcode {
+      background: #ffffff;
+      padding: 12px;
+      border-radius: 12px;
+      display: inline-block;
+      line-height: 0;
+    }
+    #qrcode img,
+    #qrcode canvas {
+      display: block;
+      border-radius: 6px;
+    }
+
+    .qr-hint {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    /* Quiz header */
+    .quiz-header {
+      margin-bottom: 22px;
+    }
+
+    .progress-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    #score-display {
+      color: var(--primary-hover);
+      font-weight: 700;
+    }
+
+    .progress-bar {
+      height: 8px;
+      background: var(--bg-soft);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #6366f1, #a855f7);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* Feedback banner */
+    .feedback-banner {
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      animation: fadeIn 0.25s ease;
+    }
+    .feedback-banner.correct {
+      background: var(--success-soft);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      color: #86efac;
+    }
+    .feedback-banner.wrong {
+      background: var(--danger-soft);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+    .feedback-banner.hidden {
+      display: none;
+    }
+
+    /* Question */
+    .question-text {
+      font-size: 1.3rem;
+      font-weight: 700;
+      line-height: 1.5;
+      margin-bottom: 22px;
+    }
+
+    /* Answers */
+    .answers {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 26px;
+    }
+
+    .answer-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--bg-soft);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 1rem;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+
+    .answer-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: rgba(99, 102, 241, 0.08);
+      transform: translateX(2px);
+    }
+
+    .answer-btn .letter {
+      flex-shrink: 0;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--muted);
+      transition: all 0.15s;
+    }
+
+    .answer-btn:disabled {
+      cursor: default;
+      transform: none;
+    }
+
+    .answer-btn.correct {
+      border-color: var(--success);
+      background: var(--success-soft);
+    }
+    .answer-btn.correct .letter {
+      background: var(--success);
+      border-color: var(--success);
+      color: #fff;
+    }
+    .answer-btn.wrong {
+      border-color: var(--danger);
+      background: var(--danger-soft);
+    }
+    .answer-btn.wrong .letter {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #fff;
+    }
+    .answer-btn.dim {
+      opacity: 0.55;
+    }
+
+    /* Quiz footer */
+    .quiz-footer {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    /* Results */
+    .score-circle {
+      width: 150px;
+      height: 150px;
+      margin: 0 auto 22px;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: conic-gradient(var(--primary) calc(var(--p, 0) * 1%), var(--bg-soft) 0);
+      position: relative;
+    }
+
+    .score-circle::before {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border-radius: 50%;
+      background: var(--card);
+    }
+
+    .score-number {
+      position: relative;
+      font-size: 2.6rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .score-max {
+      position: relative;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 480px) {
+      .card {
+        padding: 22px;
+      }
+      h1 {
+        font-size: 1.9rem;
+      }
+      .stat {
+        min-width: 90px;
+        padding: 12px 16px;
+      }
+    }
+
+    /* Hide QR section on small screens (phones) */
+    @media (max-width: 768px) {
+      .qr-section {
+        display: none;
+      }
+    }
+
+    /* Secondary button */
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 12px;
+      padding: 14px 22px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .btn-ghost:hover {
+      color: var(--text);
+      border-color: var(--primary);
+      background: rgba(99, 102, 241, 0.08);
+    }
+
+    /* Question bank screen */
+    .bank-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .bank-header h1 {
+      text-align: left;
+      margin-bottom: 4px;
+    }
+    .bank-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 20px 0 16px;
+    }
+    .bank-toolbar-btns {
+      display: flex;
+      gap: 8px;
+    }
+    .bank-count {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    /* Sync status */
+    .sync-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .sync-status.local {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .sync-status.syncing {
+      background: rgba(99, 102, 241, 0.12);
+      border: 1px solid rgba(99, 102, 241, 0.4);
+      color: #c7d2fe;
+    }
+    .sync-status.cloud {
+      background: var(--success-soft);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      color: #86efac;
+    }
+    .sync-status.error {
+      background: var(--danger-soft);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+    .sync-status .sync-btn {
+      margin-left: auto;
+    }
+
+    /* Token box */
+    .token-box {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+    .token-box summary {
+      cursor: pointer;
+      padding: 12px 16px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--muted);
+      list-style: none;
+      user-select: none;
+    }
+    .token-box summary::before {
+      content: "▸ ";
+      color: var(--primary-hover);
+    }
+    .token-box[open] summary::before {
+      content: "▾ ";
+    }
+    .token-box summary:hover {
+      color: var(--text);
+    }
+    .token-inner {
+      padding: 0 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .token-hint {
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.5;
+    }
+    .token-inner input {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+    .token-inner input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    .token-inner .btn-sm {
+      align-self: flex-start;
+    }
+    .bank-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 56vh;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .bank-item {
+      display: flex;
+      gap: 12px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      align-items: flex-start;
+    }
+    .bank-item-num {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .bank-item-body {
+      flex: 1;
+      min-width: 0;
+    }
+    .bank-item-q {
+      font-weight: 600;
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+    .bank-item-opts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .bank-item-opts .opt {
+      font-size: 0.75rem;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 3px 10px;
+    }
+    .bank-item-opts .opt.correct {
+      border-color: rgba(34, 197, 94, 0.5);
+      color: #86efac;
+      background: var(--success-soft);
+    }
+    .bank-item-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .btn-sm {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-sm:hover {
+      border-color: var(--primary);
+      color: var(--primary-hover);
+    }
+    .btn-sm.btn-danger:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+    .bank-empty {
+      color: var(--muted);
+      text-align: center;
+      padding: 30px 0;
+    }
+
+    /* Question editor overlay */
+    .editor-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 12, 22, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 24px;
+      animation: fadeIn 0.2s ease;
+    }
+    .editor-overlay.hidden {
+      display: none;
+    }
+    .editor-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 26px;
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+    .editor-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .editor-head h2 {
+      font-size: 1.2rem;
+    }
+    .editor-x {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1.2rem;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+    .editor-x:hover {
+      color: var(--text);
+    }
+    .editor-field {
+      margin-bottom: 14px;
+    }
+    .editor-field label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .opt-letter {
+      color: var(--primary-hover);
+      font-weight: 700;
+      margin-right: 2px;
+    }
+    .editor-field textarea,
+    .editor-field input,
+    .editor-field select {
+      width: 100%;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      resize: vertical;
+    }
+    .editor-field textarea:focus,
+    .editor-field input:focus,
+    .editor-field select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    .editor-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="background-decor" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+  </div>
+
+  <main class="app">
+    <!-- START SCREEN -->
+    <section id="start-screen" class="screen active">
+      <div class="card hero">
+        <div class="badge">Faculty of Economics • Marketing</div>
+        <h1>MarketingIQ</h1>
+        <p class="subtitle">
+          Test your knowledge of marketing fundamentals.
+        </p>
+        <div class="stats-row">
+          <div class="stat">
+            <span class="stat-value">10</span>
+            <span class="stat-label">Questions / session</span>
+          </div>
+          <div class="stat">
+            <span id="bank-size-stat" class="stat-value">40</span>
+            <span class="stat-label">Question bank</span>
+          </div>
+        </div>
+        <button id="start-btn" class="btn-primary" type="button">Start Quiz</button>
+
+        <div style="margin-top: 12px;">
+          <button id="manage-btn" class="btn-ghost hidden" type="button">📚 Manage Questions</button>
+        </div>
+
+        <!-- QR CODE - shown on desktop/projector so students can scan -->
+        <div class="qr-section">
+          <div class="qr-divider">scan to play on your phone</div>
+          <div class="qr-box">
+            <div id="qrcode"></div>
+            <p class="qr-hint">Scan with your phone camera to open the quiz and start playing.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUESTION BANK SCREEN -->
+    <section id="bank-screen" class="screen">
+      <div class="card">
+        <div class="bank-header">
+          <div>
+            <div class="badge">Question Bank</div>
+            <h1>Manage Questions</h1>
+          </div>
+          <button id="bank-back-btn" class="btn-ghost" type="button">← Back</button>
+        </div>
+        <div id="sync-status" class="sync-status local">
+          <span id="sync-icon">🌐</span>
+          <span id="sync-text">Checking for updates…</span>
+        </div>
+
+        <!-- TEACHER SIGN-IN — shown inside the bank screen until a token is saved -->
+        <div id="teacher-signin" class="teacher-signin">
+          <details class="token-box" id="token-box">
+            <summary>🔑 Teacher sign in</summary>
+            <div class="token-inner">
+              <p class="token-hint">
+                Enter your GitHub <em>Personal Access Token</em> to unlock question management.
+                Students never need this — it's only to publish your edits to all players.
+              </p>
+              <input id="token-input" type="password" placeholder="ghp_..." autocomplete="off" />
+              <button id="token-save-btn" class="btn-sm" type="button">Sign in</button>
+            </div>
+          </details>
+        </div>
+
+        <div class="bank-toolbar">
+          <span id="bank-count" class="bank-count"></span>
+          <div class="bank-toolbar-btns">
+            <button id="bank-refresh-btn" class="btn-sm" type="button" title="Fetch the latest questions from the cloud">🔄 Refresh</button>
+            <button id="bank-add-btn" class="btn-primary" type="button">+ Add Question</button>
+          </div>
+        </div>
+        <div id="bank-list" class="bank-list"></div>
+      </div>
+    </section>
+
+    <!-- QUESTION EDITOR OVERLAY -->
+    <div id="editor-overlay" class="editor-overlay hidden">
+      <div class="editor-card">
+        <div class="editor-head">
+          <h2 id="editor-title">Add Question</h2>
+          <button id="editor-close-btn" class="editor-x" type="button" aria-label="Close">✕</button>
+        </div>
+        <div class="editor-field">
+          <label for="editor-question">Question</label>
+          <textarea id="editor-question" rows="2" placeholder="Enter the question text..."></textarea>
+        </div>
+        <div id="editor-options"></div>
+        <div class="editor-field">
+          <label>Correct answer</label>
+          <select id="editor-correct"></select>
+        </div>
+        <div class="editor-actions">
+          <button id="editor-cancel-btn" class="btn-ghost" type="button">Cancel</button>
+          <button id="editor-save-btn" class="btn-primary" type="button">Save Question</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+    <!-- QUIZ SCREEN -->
+    <section id="quiz-screen" class="screen">
+      <div class="card quiz-card">
+        <header class="quiz-header">
+          <div class="progress-info">
+            <span id="question-counter">Question 1 / 10</span>
+            <span id="score-display">Score: 0</span>
+          </div>
+          <div class="progress-bar">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+        </header>
+
+        <div id="feedback-banner" class="feedback-banner hidden"></div>
+
+        <h2 id="question-text" class="question-text"></h2>
+
+        <div id="answers" class="answers"></div>
+
+        <div class="quiz-footer">
+          <button id="next-btn" class="btn-primary" type="button" disabled>Next Question →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTS SCREEN -->
+    <section id="results-screen" class="screen">
+      <div class="card hero">
+        <div class="badge">Session Complete</div>
+        <h1 id="results-title">Great job!</h1>
+        <div id="score-circle" class="score-circle">
+          <span id="final-score" class="score-number">0</span>
+          <span class="score-max">/ 100</span>
+        </div>
+        <p id="results-message" class="subtitle"></p>
+        <div class="stats-row">
+          <div class="stat">
+            <span id="correct-count" class="stat-value">0</span>
+            <span class="stat-label">Correct answers</span>
+          </div>
+          <div class="stat">
+            <span id="wrong-count" class="stat-value">0</span>
+            <span class="stat-label">Wrong answers</span>
+          </div>
+          <div class="stat">
+            <span id="accuracy" class="stat-value">0%</span>
+            <span class="stat-label">Accuracy</span>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="restart-btn" class="btn-primary" type="button">Play Again</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ============================================================
+    // MarketingIQ — 10 questions per session, drawn randomly
+    // from a bank of 40 marketing questions.
+    // ============================================================
+
+    const QUESTION_BANK = [
+      // --- Marketing fundamentals ---
+      {
+        question: "What is marketing, in its simplest definition?",
+        options: [
+          "The art of selling products aggressively",
+          "The activity of creating, communicating, delivering, and exchanging offerings that have value for customers",
+          "Only advertising on television and radio",
+          "Managing a company's finances",
+        ],
+        correct: 1,
+      },
+      {
+        question: "Which of the following is part of the classic 4 Ps of marketing?",
+        options: ["People", "Price", "Process", "Positioning"],
+        correct: 1,
+      },
+      {
+        question: "Which of the following is NOT one of the 4 Ps of marketing?",
+        options: ["Product", "Place", "Promotion", "Profit"],
+        correct: 3,
+      },
+      {
+        question: "A need is best described as:",
+        options: [
+          "A specific product a customer wants",
+          "A basic requirement, such as food, water, or shelter",
+          "A luxury item a customer desires",
+          "Something a company invents",
+        ],
+        correct: 1,
+      },
+      {
+        question: "Which statement correctly describes the relationship between needs and wants?",
+        options: [
+          "Needs are created by advertising; wants are basic",
+          "Wants are basic needs shaped by culture and personality",
+          "Needs and wants are identical concepts",
+          "Wants are unlimited but needs are limited",
+        ],
+        correct: 1,
+      },
+      {
+        question: "A market consists of:",
+        options: [
+          "Only the sellers of a product",
+          "Only the buyers of a product",
+          "All actual and potential buyers of a product",
+          "The government agencies that regulate products",
+        ],
+        correct: 2,
+      },
+      {
+        question: "Which concept holds that customers prefer products that are widely available and inexpensive?",
+        options: ["Product concept", "Production concept", "Selling concept", "Societal concept"],
+        correct: 1,
+      },
+      {
+        question: "Which concept focuses on aggressive selling and promotion to stimulate demand?",
+        options: ["Product concept", "Selling concept", "Marketing concept", "Societal concept"],
+        correct: 1,
+      },
+      {
+        question: "The marketing concept focuses on:",
+        options: [
+          "Producing as much as possible",
+          "Satisfying customer needs better than competitors",
+          "Cutting costs at any price",
+          "Expanding into foreign markets only",
+        ],
+        correct: 1,
+      },
+      {
+        question: "Which concept balances company profits, consumer wants, and society's long-term interests?",
+        options: ["Production concept", "Selling concept", "Societal marketing concept", "Product concept"],
+        correct: 2,
+      },
+
+      // --- Segmentation, targeting & positioning ---
+      {
+        question: "Dividing a market into distinct groups of buyers is called:",
+        options: ["Positioning", "Market segmentation", "Differentiation", "Branding"],
+        correct: 1,
+      },
+      {
+        question: "Which is a common base for segmenting consumer markets?",
+        options: ["Transportation", "Demographic", "Legal", "Technical"],
+        correct: 1,
+      },
+      {
+        question: "Which segmentation variable divides the market by age, gender, income, and education?",
+        options: ["Psychographic", "Geographic", "Demographic", "Behavioral"],
+        correct: 2,
+      },
+      {
+        question: "Which segmentation variable divides the market by lifestyle, values, and personality?",
+        options: ["Geographic", "Psychographic", "Demographic", "Behavioral"],
+        correct: 1,
+      },
+      {
+        question: "Selecting one or more segments to enter is known as:",
+        options: ["Differentiation", "Market targeting", "Positioning", "Screening"],
+        correct: 1,
+      },
+      {
+        question: "Positioning refers to:",
+        options: [
+          "The physical location of stores",
+          "Arranging for a brand to occupy a clear, distinctive place in the customer's mind",
+          "The price of a product relative to competitors",
+          "Placing products on retail shelves",
+        ],
+        correct: 1,
+      },
+      {
+        question: "A marketing strategy where a company serves the whole market with one offer is called:",
+        options: ["Differentiated marketing", "Undifferentiated marketing", "Concentrated marketing", "Micromarketing"],
+        correct: 1,
+      },
+      {
+        question: "Concentrated (niche) marketing means:",
+        options: [
+          "Serving the entire market with one offer",
+          "Serving several segments with different offers",
+          "Going after a large share of one or a few smaller segments",
+          "Serving each customer individually",
+        ],
+        correct: 2,
+      },
+
+      // --- Products, brands & product life cycle ---
+      {
+        question: "The stages of the product life cycle, in order, are:",
+        options: [
+          "Growth, introduction, decline, maturity",
+          "Introduction, growth, maturity, decline",
+          "Maturity, growth, introduction, decline",
+          "Introduction, decline, maturity, growth",
+        ],
+        correct: 1,
+      },
+      {
+        question: "During which PLC stage do sales grow rapidly as the product gains acceptance?",
+        options: ["Introduction", "Growth", "Maturity", "Decline"],
+        correct: 1,
+      },
+      {
+        question: "During which PLC stage is the product typically withdrawn or repositioned?",
+        options: ["Introduction", "Growth", "Maturity", "Decline"],
+        correct: 3,
+      },
+      {
+        question: "A brand is best defined as:",
+        options: [
+          "The price of a product",
+          "A name, term, sign, symbol, or design that identifies a seller's offerings",
+          "The packaging of a product",
+          "A product's manufacturing process",
+        ],
+        correct: 1,
+      },
+      {
+        question: "Brand equity refers to:",
+        options: [
+          "The financial value of a company's shares",
+          "The positive differential effect that knowing the brand name has on customer response",
+          "The cost of producing a brand",
+          "The number of brands a company owns",
+        ],
+        correct: 1,
+      },
+      {
+        question: "Packaging, warranties, and after-sale service are part of which product level?",
+        options: [
+          "Core customer value",
+          "Actual product",
+          "Augmented product",
+          "Potential product",
+        ],
+        correct: 2,
+      },
+      {
+        question: "The core benefit a customer seeks from a product is called:",
+        options: ["Augmented product", "Actual product", "Core customer value", "Product line"],
+        correct: 2,
+      },
+      {
+        question: "Which pricing strategy sets a high initial price to skim maximum revenue from segments willing to pay?",
+        options: ["Penetration pricing", "Market skimming pricing", "Cost-plus pricing", "Freemium pricing"],
+        correct: 1,
+      },
+      {
+        question: "Penetration pricing means:",
+        options: [
+          "Setting a high initial price",
+          "Setting a low initial price to attract many customers quickly",
+          "Pricing based only on competitors",
+          "Raising prices during the maturity stage",
+        ],
+        correct: 1,
+      },
+
+      // --- Promotion & communication ---
+      {
+        question: "Which is a main element of the promotion mix?",
+        options: ["Distribution", "Advertising", "Inventory", "Production"],
+        correct: 1,
+      },
+      {
+        question: "Public relations aims to:",
+        options: [
+          "Sell directly to wholesalers",
+          "Build good relations with the public and a favorable image",
+          "Set product prices",
+          "Manage transportation",
+        ],
+        correct: 1,
+      },
+      {
+        question: "AIDA in marketing communications stands for:",
+        options: [
+          "Awareness, Image, Demand, Approval",
+          "Attention, Interest, Desire, Action",
+          "Attention, Interest, Delivery, Action",
+          "Analysis, Ideas, Design, Advertising",
+        ],
+        correct: 1,
+      },
+      {
+        question: "Direct marketing is best described as:",
+        options: [
+          "Mass advertising on TV",
+          "Connecting directly with targeted consumers to obtain an immediate response",
+          "Selling through wholesalers only",
+          "Advertising in newspapers",
+        ],
+        correct: 1,
+      },
+      {
+        question: "Which promotional tool uses short-term incentives to encourage immediate purchase?",
+        options: ["Advertising", "Sales promotion", "PR", "Sponsorship"],
+        correct: 1,
+      },
+
+      // --- Digital & modern marketing ---
+      {
+        question: "What does SEO stand for?",
+        options: [
+          "Social Engagement Output",
+          "Search Engine Optimization",
+          "Sales and E-commerce Operations",
+          "Secure Electronic Ordering",
+        ],
+        correct: 1,
+      },
+      {
+        question: "Content marketing focuses on:",
+        options: [
+          "Buying banner ads",
+          "Creating and distributing valuable, relevant content to attract customers",
+          "Only email campaigns",
+          "Cold calling",
+        ],
+        correct: 1,
+      },
+      {
+        question: "In influencer marketing, the influencer's value comes mainly from:",
+        options: [
+          "The size of their production budget",
+          "Their credibility and trust with their audience",
+          "The number of products they own",
+          "Their job title",
+        ],
+        correct: 1,
+      },
+      {
+        question: "A 'landing page' is:",
+        options: [
+          "The homepage of a website",
+          "A page designed to capture a specific action, like a sign-up or purchase",
+          "A page listing all products",
+          "A social media profile",
+        ],
+        correct: 1,
+      },
+      {
+        question: "Which metric measures the percentage of visitors who complete a desired action on a website?",
+        options: ["Bounce rate", "Conversion rate", "Click-through rate", "Reach"],
+        correct: 1,
+      },
+
+      // --- Marketing environment & strategy ---
+      {
+        question: "SWOT analysis stands for:",
+        options: [
+          "Sales, Wages, Output, Trends",
+          "Strengths, Weaknesses, Opportunities, Threats",
+          "Strengths, Weaknesses, Obstacles, Targets",
+          "Strategy, Work, Objectives, Tactics",
+        ],
+        correct: 1,
+      },
+      {
+        question: "PEST analysis examines which external factors?",
+        options: [
+          "Product, Economic, Sales, Trends",
+          "Political, Economic, Social, Technological",
+          "Price, Environment, Strategy, Time",
+          "People, Economic, Social, Technology",
+        ],
+        correct: 1,
+      },
+      {
+        question: "In SWOT, internal factors are:",
+        options: ["Opportunities and Threats", "Strengths and Weaknesses", "All four factors", "Only threats"],
+        correct: 1,
+      },
+      {
+        question: "The marketing mix is often expanded beyond the 4 Ps to include:",
+        options: ["Price, Product, People, Process", "People, Process, Physical Evidence", "People, Process, Physical Evidence, and Partnerships", "Only People and Process"],
+        correct: 2,
+      },
+
+      // --- Marketing fundamentals (more) ---
+      {
+        question: "The exchange process in marketing involves:",
+        options: [
+          "One party donating goods",
+          "Two parties each giving up something of value to receive something of value",
+          "Government distribution of resources",
+          "Barter only within a single country",
+        ],
+        correct: 1,
+      },
+      {
+        question: "Which orientation holds that consumers favor products offering the most quality and performance?",
+        options: ["Production concept", "Product concept", "Selling concept", "Marketing concept"],
+        correct: 1,
+      },
+      {
+        question: "The selling concept is typically practiced with:",
+        options: ["High-demand products", "Unsought goods", "Basic necessities", "Products with no competitors"],
+        correct: 1,
+      },
+      {
+        question: "Marketing myopia is:",
+        options: [
+          "Focusing only on profits",
+          "Paying more attention to the product than to the customer's needs",
+          "Ignoring competitors",
+          "Being short-sighted about pricing",
+        ],
+        correct: 1,
+      },
+      {
+        question: "Customer satisfaction depends on:",
+        options: [
+          "Only the product's price",
+          "The product's perceived performance relative to the buyer's expectations",
+          "The number of competitors",
+          "The size of the advertising budget",
+        ],
+        correct: 1,
+      },
+      {
+        question: "Customer relationship management (CRM) aims to:",
+        options: [
+          "Reduce product quality",
+          "Build and maintain profitable customer relationships",
+          "Increase production costs",
+          "Eliminate all customer complaints",
+        ],
+        correct: 1,
+      },
+      {
+        question: "A company's marketing environment consists of:",
+        options: [
+          "Only its competitors",
+          "All actors and forces that affect its ability to serve customers",
+          "Only its internal departments",
+          "Only economic factors",
+        ],
+        correct: 1,
+      },
+      {
+        question: "Demography is the study of:",
+        options: [
+          "Consumer purchasing power",
+          "Human populations in terms of size, density, and location",
+          "Production methods",
+          "Distribution networks",
+        ],
+        correct: 1,
+      },
+      {
+        question: "Economic factors that affect marketing include:",
+        options: ["Only advertising rates", "Income distribution and purchasing power", "Weather patterns", "Company stock prices"],
+        correct: 1,
+      },
+      {
+        question: "Natural environment concerns in marketing include:",
+        options: ["Only packaging design", "Shortages of raw materials and pollution", "Employee training", "Financial reporting"],
+        correct: 1,
+      },
+      {
+        question: "The technological environment provides marketers with:",
+        options: ["Fewer distribution channels", "New opportunities for product innovation", "Guaranteed profits", "Reduced competition"],
+        correct: 1,
+      },
+      {
+        question: "The political environment includes:",
+        options: ["Only tariffs", "Laws, government agencies, and pressure groups", "Employee unions", "Media outlets"],
+        correct: 1,
+      },
+      {
+        question: "Which of the following is an example of a demographic trend?",
+        options: ["Change in exchange rates", "Aging population", "New technology", "A new law"],
+        correct: 1,
+      },
+      {
+        question: "Marketing intermediaries are businesses that:",
+        options: [
+          "Manufacture raw materials",
+          "Help the company promote, sell, and distribute its products",
+          "Regulate markets",
+          "Provide financial audits",
+        ],
+        correct: 1,
+      },
+      {
+        question: "A public in the marketing environment is:",
+        options: [
+          "Only customers",
+          "Any group that has an actual or potential interest in the company",
+          "Only shareholders",
+          "Government officials",
+        ],
+        correct: 1,
+      },
+      {
+        question: "Which of these is a macroenvironmental force?",
+        options: ["A competitor", "The economy", "A supplier", "An intermediary"],
+        correct: 1,
+      },
+      {
+        question: "The marketing information system helps managers:",
+        options: [
+          "Eliminate all risks",
+          "Assess information needs, develop information, and distribute it",
+          "Replace the sales force",
+          "Set accounting standards",
+        ],
+        correct: 1,
+      },
+
+      // --- Segmentation, targeting & positioning (more) ---
+      {
+        question: "Geographic segmentation divides markets by:",
+        options: ["Age and gender", "Regions, cities, or climate", "Lifestyle and values", "Usage rates"],
+        correct: 1,
+      },
+      {
+        question: "Behavioral segmentation divides buyers by:",
+        options: ["Income level", "Religion", "Knowledge, attitudes, and product use", "Country of origin"],
+        correct: 2,
+      },
+      {
+        question: "Which of the following is a requirement for effective segmentation?",
+        options: [
+          "Segments must be identical",
+          "Segments must be as small as possible",
+          "Segments must be measurable and accessible",
+          "Segments must not differ",
+        ],
+        correct: 2,
+      },
+      {
+        question: "Market targeting evaluates segments based on:",
+        options: [
+          "Only segment size",
+          "Only segment growth",
+          "Size, growth, attractiveness, and fit with company objectives",
+          "Geographic location",
+        ],
+        correct: 2,
+      },
+      {
+        question: "Differentiated marketing means:",
+        options: [
+          "Targeting only one segment",
+          "Ignoring all segments",
+          "Targeting several segments with different offers",
+          "Using the same offer for everyone",
+        ],
+        correct: 2,
+      },
+      {
+        question: "A value proposition is:",
+        options: [
+          "The price of the product",
+          "The advertising budget",
+          "The full positioning of a brand — the full mix of benefits it is positioned on",
+          "The packaging design",
+        ],
+        correct: 2,
+      },
+      {
+        question: "Which positioning strategy differentiates a product based on price and quality?",
+        options: [
+          "Only luxury positioning",
+          "Only discount positioning",
+          "More for more, more for same, same for less",
+          "None of the above",
+        ],
+        correct: 2,
+      },
+      {
+        question: "Repositioning means:",
+        options: [
+          "Moving the product to a new store",
+          "Increasing production",
+          "Changing the brand's position in the minds of customers",
+          "Lowering product quality",
+        ],
+        correct: 2,
+      },
+      {
+        question: "A differentiation strategy can be based on:",
+        options: ["Only price", "Only distribution", "Product, services, channel, people, or image", "Only advertising"],
+        correct: 2,
+      },
+      {
+        question: "Which statement about positioning statements is true?",
+        options: [
+          "They are secret internal documents",
+          "They only list prices",
+          "They should state the target segment, the point of difference, and the category",
+          "They describe production processes",
+        ],
+        correct: 2,
+      },
+      {
+        question: "Micromarketing is:",
+        options: [
+          "Serving the whole market uniformly",
+          "A form of undifferentiated marketing",
+          "Tailoring products and programs to the needs of specific individuals and locations",
+          "Only online marketing",
+        ],
+        correct: 2,
+      },
+      {
+        question: "Local marketing is:",
+        options: [
+          "Marketing only in one country",
+          "Marketing only to local governments",
+          "Tailoring brands and promotions to local customer groups",
+          "A form of mass marketing",
+        ],
+        correct: 2,
+      },
+      {
+        question: "In individual marketing, the company:",
+        options: [
+          "Uses one offer for everyone",
+          "Targets small niches only",
+          "Customizes products and programs for each customer",
+          "Ignores customer preferences",
+        ],
+        correct: 2,
+      },
+
+      // --- Products, brands & product life cycle (more) ---
+      {
+        question: "A product is:",
+        options: [
+          "Only a physical item",
+          "Only a service",
+          "Anything offered to a market for attention, acquisition, use, or consumption",
+          "Only an idea",
+        ],
+        correct: 2,
+      },
+      {
+        question: "Consumer products include:",
+        options: ["Only convenience goods", "Only industrial goods", "Convenience, shopping, specialty, and unsought goods", "Raw materials"],
+        correct: 2,
+      },
+      {
+        question: "Convenience products are:",
+        options: [
+          "Bought rarely and compared carefully",
+          "Unique goods with no substitutes",
+          "Purchased frequently with minimal effort",
+          "Products buyers don't know about",
+        ],
+        correct: 2,
+      },
+      {
+        question: "Shopping products are:",
+        options: [
+          "Purchased impulsively",
+          "Distributed widely",
+          "Compared on price, quality, and style before purchase",
+          "Never advertised",
+        ],
+        correct: 2,
+      },
+      {
+        question: "Specialty products are:",
+        options: [
+          "Frequently purchased items",
+          "Items with many substitutes",
+          "Unique goods with strong brand loyalty",
+          "Products sold everywhere",
+        ],
+        correct: 2,
+      },
+      {
+        question: "Unsought products are:",
+        options: [
+          "Products with high demand",
+          "Basic necessities",
+          "Products consumers don't normally consider buying",
+          "Products bought daily",
+        ],
+        correct: 2,
+      },
+      {
+        question: "A product line is:",
+        options: [
+          "A single product",
+          "A retail store",
+          "A group of related products sold by one company",
+          "A distribution channel",
+        ],
+        correct: 2,
+      },
+      {
+        question: "Product mix width refers to:",
+        options: [
+          "The number of products in a line",
+          "Product quality",
+          "The number of different product lines",
+          "Product pricing",
+        ],
+        correct: 2,
+      },
+      {
+        question: "Product mix depth refers to:",
+        options: [
+          "The number of product lines",
+          "Total sales volume",
+          "The number of versions offered in each product line",
+          "Market share",
+        ],
+        correct: 2,
+      },
+      {
+        question: "Which is a service characteristic?",
+        options: ["Durability", "Storability", "Intangibility", "Consistency"],
+        correct: 2,
+      },
+      {
+        question: "Service intangibility means:",
+        options: [
+          "Services can be stored",
+          "Services are always identical",
+          "Services cannot be seen, tasted, or felt before purchase",
+          "Services never change",
+        ],
+        correct: 2,
+      },
+      {
+        question: "Service inseparability means:",
+        options: [
+          "Services are separate from providers",
+          "Services can be mass-produced",
+          "Services are produced and consumed at the same time",
+          "Services are always free",
+        ],
+        correct: 2,
+      },
+      {
+        question: "Service perishability means:",
+        options: [
+          "Services last forever",
+          "Services are always in demand",
+          "Services cannot be stored for later sale",
+          "Services are tangible",
+        ],
+        correct: 2,
+      },
+      {
+        question: "Which service quality dimension refers to the ability to perform the service dependably?",
+        options: ["Tangibles", "Responsiveness", "Reliability", "Empathy"],
+        correct: 2,
+      },
+      {
+        question: "Internal marketing in services means:",
+        options: [
+          "Marketing inside the company only",
+          "Marketing to suppliers",
+          "Training and motivating employees to serve customers well",
+          "Marketing to competitors",
+        ],
+        correct: 2,
+      },
+      {
+        question: "The BCG growth-share matrix classifies products as:",
+        options: ["High, medium, and low", "New and old", "Stars, cash cows, question marks, and dogs", "A, B, and C"],
+        correct: 2,
+      },
+      {
+        question: "In the BCG matrix, a 'star' has:",
+        options: ["Low growth and high share", "High growth and low share", "High growth and high market share", "Low growth and low share"],
+        correct: 2,
+      },
+      {
+        question: "In the BCG matrix, a 'cash cow' has:",
+        options: ["High growth and low share", "High growth and high share", "Low growth and high market share", "Low growth and low share"],
+        correct: 2,
+      },
+      {
+        question: "In the BCG matrix, a 'question mark' has:",
+        options: ["High growth and high share", "Low growth and high share", "High growth and low market share", "Low growth and low share"],
+        correct: 2,
+      },
+      {
+        question: "Product development in the Ansoff matrix means:",
+        options: [
+          "Selling existing products in existing markets",
+          "Selling existing products in new markets",
+          "Selling new products in existing markets",
+          "Selling new products in new markets",
+        ],
+        correct: 2,
+      },
+      {
+        question: "Market penetration in the Ansoff matrix means:",
+        options: [
+          "Entering new markets with new products",
+          "Developing new products",
+          "Selling more of existing products in existing markets",
+          "Diversifying",
+        ],
+        correct: 2,
+      },
+      {
+        question: "Diversification in the Ansoff matrix means:",
+        options: [
+          "Selling existing products in existing markets",
+          "Entering new markets with existing products",
+          "Selling new products in new markets",
+          "Developing new products for existing markets",
+        ],
+        correct: 2,
+      },
+      {
+        question: "The new product development process starts with:",
+        options: ["Commercialization", "Test marketing", "Idea generation", "Business analysis"],
+        correct: 2,
+      },
+      {
+        question: "Which stage of new product development involves selling the product to consumers in limited areas?",
+        options: ["Idea screening", "Concept development", "Test marketing", "Commercialization"],
+        correct: 2,
+      },
+      {
+        question: "Adoption of a new product by consumers follows which process?",
+        options: ["Purchase, use, discard", "Production, distribution, sale", "Awareness, interest, evaluation, trial, adoption", "Design, pricing, promotion"],
+        correct: 2,
+      },
+
+      // --- Pricing (more) ---
+      {
+        question: "Which pricing method adds a standard markup to the cost of the product?",
+        options: ["Value-based pricing", "Competition-based pricing", "Cost-plus pricing", "Psychological pricing"],
+        correct: 2,
+      },
+      {
+        question: "Value-based pricing means:",
+        options: [
+          "Setting price based on production cost",
+          "Setting price based on competitor prices",
+          "Setting price based on buyer's perception of value",
+          "Setting price based on government rules",
+        ],
+        correct: 2,
+      },
+      {
+        question: "Which is a price elasticity factor?",
+        options: ["Product color", "Packaging size", "Availability of substitutes", "Brand name only"],
+        correct: 2,
+      },
+      {
+        question: "Psychological pricing uses:",
+        options: [
+          "Only very high prices",
+          "Production cost data",
+          "Price points that influence perception, like $9.99",
+          "Competitor prices",
+        ],
+        correct: 2,
+      },
+      {
+        question: "Promotional pricing is:",
+        options: [
+          "Raising prices permanently",
+          "Setting high prices always",
+          "Temporarily pricing products below list price to increase short-run sales",
+          "Pricing by auction",
+        ],
+        correct: 2,
+      },
+      {
+        question: "Price skimming is most effective when:",
+        options: [
+          "The market is very price-sensitive",
+          "Competitors offer lower prices",
+          "Enough buyers want the product and costs can't be recovered with low prices",
+          "Demand is falling",
+        ],
+        correct: 2,
+      },
+      {
+        question: "Bundle pricing means:",
+        options: [
+          "Selling products separately at full price",
+          "Reducing quality",
+          "Raising prices on all products",
+          "Selling several products together at a reduced price",
+        ],
+        correct: 3,
+      },
+      {
+        question: "Reference prices are:",
+        options: [
+          "Prices set by the government",
+          "Production costs",
+          "Wholesale prices only",
+          "Prices consumers carry in their minds when looking at a product",
+        ],
+        correct: 3,
+      },
+      {
+        question: "Which is a common pricing objective?",
+        options: [
+          "Only maximizing costs",
+          "Only minimizing sales",
+          "Only reducing employees",
+          "Survival, profit, market share, or quality leadership",
+        ],
+        correct: 3,
+      },
+      {
+        question: "Fixed costs are:",
+        options: [
+          "Costs that vary with production",
+          "Costs of raw materials",
+          "Shipping costs",
+          "Costs that don't vary with production or sales level",
+        ],
+        correct: 3,
+      },
+      {
+        question: "Variable costs are:",
+        options: [
+          "Costs that never change",
+          "Rent and salaries",
+          "Advertising costs",
+          "Costs that vary directly with the level of production",
+        ],
+        correct: 3,
+      },
+
+      // --- Distribution & channels ---
+      {
+        question: "A marketing channel is:",
+        options: [
+          "The advertising plan",
+          "The pricing strategy",
+          "The product design",
+          "A set of organizations that help make a product available to consumers",
+        ],
+        correct: 3,
+      },
+      {
+        question: "Which is a channel level?",
+        options: ["Only wholesale channels", "Only retail channels", "Government channels", "Direct and indirect channels"],
+        correct: 3,
+      },
+      {
+        question: "A direct marketing channel has:",
+        options: ["One wholesaler", "Many retailers", "Three intermediaries", "No intermediary levels"],
+        correct: 3,
+      },
+      {
+        question: "Intensive distribution means:",
+        options: [
+          "Placing products in few outlets",
+          "Exclusive distribution",
+          "No distribution",
+          "Placing products in as many outlets as possible",
+        ],
+        correct: 3,
+      },
+      {
+        question: "Selective distribution means:",
+        options: [
+          "Using only one outlet",
+          "Using all outlets",
+          "No outlets",
+          "Using more than one but fewer than all outlets",
+        ],
+        correct: 3,
+      },
+      {
+        question: "Exclusive distribution means:",
+        options: [
+          "Selling to everyone",
+          "Selling only online",
+          "Selling at cost",
+          "Giving a limited number of dealers exclusive rights",
+        ],
+        correct: 3,
+      },
+      {
+        question: "Vertical marketing systems are:",
+        options: [
+          "Independent channel members",
+          "Government-run systems",
+          "Only retail systems",
+          "Producer, wholesaler, and retailer acting as a unified system",
+        ],
+        correct: 3,
+      },
+      {
+        question: "Logistics is:",
+        options: [
+          "Advertising planning",
+          "Pricing decisions",
+          "Market research",
+          "Planning, implementing, and controlling the physical flow of goods",
+        ],
+        correct: 3,
+      },
+      {
+        question: "Which is a logistics function?",
+        options: ["Only advertising", "Only pricing", "Product design", "Warehousing and transportation"],
+        correct: 3,
+      },
+      {
+        question: "Retailers are businesses that:",
+        options: ["Sell to wholesalers", "Manufacture products", "Transport goods", "Sell directly to final consumers"],
+        correct: 3,
+      },
+      {
+        question: "Wholesalers sell primarily to:",
+        options: ["Final consumers", "Only the government", "Foreign markets", "Other businesses, not final consumers"],
+        correct: 3,
+      },
+      {
+        question: "Multichannel distribution means:",
+        options: ["Using only one channel", "Direct selling only", "No channels", "Using two or more channels to reach customers"],
+        correct: 3,
+      },
+
+      // --- Promotion & communication (more) ---
+      {
+        question: "Integrated marketing communications means:",
+        options: [
+          "Using only one tool",
+          "Separating all tools",
+          "Avoiding promotion",
+          "Blending all promotion tools into a consistent message",
+        ],
+        correct: 3,
+      },
+      {
+        question: "The communication process starts with:",
+        options: ["The receiver decoding", "Feedback", "Noise", "The sender encoding a message"],
+        correct: 3,
+      },
+      {
+        question: "Encoding in communication means:",
+        options: [
+          "Interpreting the message",
+          "Responding to the sender",
+          "Creating noise",
+          "Putting thoughts into symbolic form",
+        ],
+        correct: 3,
+      },
+      {
+        question: "Decoding is:",
+        options: [
+          "Creating the message",
+          "Sending the message",
+          "Feedback",
+          "The receiver interpreting the sender's message",
+        ],
+        correct: 3,
+      },
+      {
+        question: "Noise in communication is:",
+        options: [
+          "The message content",
+          "The feedback",
+          "The sender",
+          "Anything that interferes with the message",
+        ],
+        correct: 3,
+      },
+      {
+        question: "Which promotion mix element is most personal?",
+        options: ["Advertising", "Sales promotion", "Direct mail", "Personal selling"],
+        correct: 3,
+      },
+      {
+        question: "Advertising is best for:",
+        options: [
+          "Personal relationships",
+          "Immediate feedback",
+          "Low budgets",
+          "Reaching large, dispersed audiences",
+        ],
+        correct: 3,
+      },
+      {
+        question: "Which is an advantage of personal selling?",
+        options: [
+          "Reaching millions at once",
+          "Low cost per contact",
+          "No training needed",
+          "Two-way communication with the customer",
+        ],
+        correct: 3,
+      },
+      {
+        question: "Sales promotion is:",
+        options: ["Long-term brand building", "Corporate communication", "Publicity", "Short-term incentives to encourage purchase"],
+        correct: 3,
+      },
+      {
+        question: "Sponsorship is:",
+        options: [
+          "Buying TV ads",
+          "Personal selling",
+          "Setting prices",
+          "Supporting events or causes in exchange for brand association",
+        ],
+        correct: 3,
+      },
+      {
+        question: "Which is an example of sales promotion?",
+        options: ["Newspaper ads", "Product placement", "Press releases", "Coupons and contests"],
+        correct: 3,
+      },
+      {
+        question: "Guerrilla marketing uses:",
+        options: ["Expensive mass media", "Only personal selling", "Government campaigns", "Unconventional, low-cost tactics"],
+        correct: 3,
+      },
+      {
+        question: "Viral marketing spreads:",
+        options: ["Only through TV", "Only through print", "Through sales calls", "Messages rapidly through sharing"],
+        correct: 3,
+      },
+      {
+        question: "Permission marketing requires:",
+        options: [
+          "Buying email lists",
+          "Sending mass spam",
+          "No customer interaction",
+          "Customer consent before sending marketing messages",
+        ],
+        correct: 3,
+      },
+      {
+        question: "Which factor determines the promotion mix?",
+        options: [
+          "Only the product color",
+          "Only the packaging",
+          "Only the CEO's preference",
+          "Budget, stage of product life cycle, market type, and push/pull strategy",
+        ],
+        correct: 3,
+      },
+      {
+        question: "A pull strategy means:",
+        options: [
+          "Pushing products through wholesalers",
+          "Ignoring consumers",
+          "Only personal selling",
+          "Pulling customers into stores through demand-building promotion",
+        ],
+        correct: 3,
+      },
+      {
+        question: "A push strategy means:",
+        options: [
+          "Building consumer demand directly",
+          "Only advertising",
+          "Skipping channels",
+          "Pushing the product through channel members to final consumers",
+        ],
+        correct: 3,
+      },
+
+      // --- Consumer behavior ---
+      {
+        question: "The consumer decision process starts with:",
+        options: ["Information search", "Purchase decision", "Post-purchase behavior", "Need recognition"],
+        correct: 3,
+      },
+      {
+        question: "After purchase, consumers may experience:",
+        options: [
+          "No feelings",
+          "Guaranteed satisfaction",
+          "Only positive emotions",
+          "Cognitive dissonance (doubt about the decision)",
+        ],
+        correct: 3,
+      },
+      {
+        question: "Which factor influences consumer behavior?",
+        options: [
+          "Only price",
+          "Only weather",
+          "Only location",
+          "Cultural, social, personal, and psychological factors",
+        ],
+        correct: 3,
+      },
+      {
+        question: "Culture is:",
+        options: [
+          "Only ethnic background",
+          "A person's income",
+          "A marketing channel",
+          "The set of basic values and behaviors learned from society",
+        ],
+        correct: 3,
+      },
+      {
+        question: "Reference groups influence consumers through:",
+        options: ["Only prices", "Government rules", "Product design", "Values, attitudes, and behaviors"],
+        correct: 3,
+      },
+      {
+        question: "Opinion leaders are:",
+        options: [
+          "Company executives",
+          "Retail managers",
+          "Government officials",
+          "People who influence others' attitudes and behaviors",
+        ],
+        correct: 3,
+      },
+      {
+        question: "Which is a personal factor in consumer behavior?",
+        options: ["Culture", "Reference groups", "Motivation", "Age and life-cycle stage"],
+        correct: 3,
+      },
+      {
+        question: "Maslow's hierarchy of needs places which need at the base?",
+        options: ["Safety needs", "Social needs", "Self-actualization", "Physiological needs"],
+        correct: 3,
+      },
+      {
+        question: "Motivation is:",
+        options: ["The purchase price", "Advertising", "Product quality", "A drive that impels people to act"],
+        correct: 3,
+      },
+      {
+        question: "Perception is:",
+        options: [
+          "Only visual information",
+          "The buying decision",
+          "Product design",
+          "The process of selecting, organizing, and interpreting information",
+        ],
+        correct: 3,
+      },
+      {
+        question: "Selective attention means:",
+        options: [
+          "Consumers notice everything",
+          "Consumers remember all ads",
+          "Consumers distort messages",
+          "Consumers screen out most information they're exposed to",
+        ],
+        correct: 3,
+      },
+      {
+        question: "Selective retention means:",
+        options: [
+          "Consumers forget everything",
+          "Consumers remember all details",
+          "Consumers ignore ads",
+          "Consumers remember only information supporting their attitudes",
+        ],
+        correct: 3,
+      },
+      {
+        question: "Which is a situational influence on buying?",
+        options: ["Only age", "Only income", "Personality", "Purchase timing and surroundings"],
+        correct: 3,
+      },
+
+      // --- Digital & modern marketing (more) ---
+      {
+        question: "Which is an advantage of digital marketing?",
+        options: [
+          "Only high costs",
+          "No data",
+          "Slow feedback",
+          "Precise targeting and real-time measurement",
+        ],
+        correct: 3,
+      },
+      {
+        question: "Email marketing is effective because:",
+        options: ["It's low-cost and measurable", "It reaches everyone", "It's spam-free", "It needs no list"],
+        correct: 0,
+      },
+      {
+        question: "Social media marketing aims to:",
+        options: [
+          "Engage audiences and build communities",
+          "Only sell ads",
+          "Replace all other marketing",
+          "Reduce customer contact",
+        ],
+        correct: 0,
+      },
+      {
+        question: "A call-to-action (CTA) is:",
+        options: [
+          "A prompt that asks the audience to take a specific action",
+          "A phone number",
+          "An email",
+          "A product name",
+        ],
+        correct: 0,
+      },
+      {
+        question: "Which is a key performance indicator (KPI) in digital marketing?",
+        options: ["Conversion rate and ROI", "Only page color", "Only logo size", "Employee count"],
+        correct: 0,
+      },
+      {
+        question: "Pay-per-click (PPC) advertising charges:",
+        options: [
+          "Advertisers each time someone clicks their ad",
+          "A flat fee for display",
+          "Only for sales",
+          "Per impression only",
+        ],
+        correct: 0,
+      },
+      {
+        question: "Display advertising includes:",
+        options: ["Banner ads on websites", "Only email", "Only search results", "Television commercials"],
+        correct: 0,
+      },
+      {
+        question: "Retargeting shows ads to:",
+        options: [
+          "Users who previously visited the site",
+          "All internet users",
+          "Only new users",
+          "Competitors",
+        ],
+        correct: 0,
+      },
+      {
+        question: "Which is an example of owned media?",
+        options: ["A company website", "A paid ad", "A newspaper article", "A sponsored post"],
+        correct: 0,
+      },
+      {
+        question: "Earned media is:",
+        options: [
+          "Publicity gained through word of mouth or press",
+          "Paid advertising",
+          "Company-owned content",
+          "Internal memos",
+        ],
+        correct: 0,
+      },
+      {
+        question: "A customer journey map describes:",
+        options: [
+          "Every touchpoint a customer has with the brand",
+          "Only the purchase step",
+          "The product design",
+          "The supply chain",
+        ],
+        correct: 0,
+      },
+      {
+        question: "Omnichannel marketing provides:",
+        options: [
+          "A seamless experience across all channels",
+          "Separate experiences per channel",
+          "Only one channel",
+          "No online presence",
+        ],
+        correct: 0,
+      },
+      {
+        question: "Which tool tracks website visitors?",
+        options: ["Web analytics", "Word processing", "Spreadsheets only", "Email clients"],
+        correct: 0,
+      },
+      {
+        question: "Search engine marketing (SEM) includes:",
+        options: ["Paid search ads and SEO", "Only print ads", "Only social posts", "Radio commercials"],
+        correct: 0,
+      },
+      {
+        question: "An SEO keyword is:",
+        options: ["A term users type into search engines", "A product name", "A company slogan", "A logo"],
+        correct: 0,
+      },
+      {
+        question: "Mobile marketing targets users via:",
+        options: ["Smartphones and tablets", "Only desktop computers", "Only billboards", "Only newspapers"],
+        correct: 0,
+      },
+      {
+        question: "Which is a social media advertising benefit?",
+        options: ["Detailed audience targeting", "No metrics", "No audience data", "Only one format"],
+        correct: 0,
+      },
+
+      // --- Marketing environment & strategy (more) ---
+      {
+        question: "Market share is:",
+        options: [
+          "A company's sales as a percentage of total market sales",
+          "Total industry profit",
+          "The number of employees",
+          "Advertising spending",
+        ],
+        correct: 0,
+      },
+      {
+        question: "A growth strategy in the Ansoff framework includes:",
+        options: [
+          "Market penetration, market development, product development, and diversification",
+          "Only cost cutting",
+          "Only layoffs",
+          "Only price cuts",
+        ],
+        correct: 0,
+      },
+      {
+        question: "Which is a core competence?",
+        options: [
+          "A unique ability a company has that competitors can't easily match",
+          "A common office skill",
+          "A product price",
+          "An advertising slogan",
+        ],
+        correct: 0,
+      },
+      {
+        question: "The value delivery network includes:",
+        options: [
+          "The company, suppliers, distributors, and customers",
+          "Only the company",
+          "Only customers",
+          "Competitors only",
+        ],
+        correct: 0,
+      },
+      {
+        question: "A mission statement describes:",
+        options: [
+          "The company's purpose and business scope",
+          "Only the logo",
+          "Only profits",
+          "Employee salaries",
+        ],
+        correct: 0,
+      },
+      {
+        question: "Business portfolio planning involves:",
+        options: [
+          "Deciding which businesses to grow, keep, or phase out",
+          "Only pricing decisions",
+          "Hiring decisions",
+          "Building design",
+        ],
+        correct: 0,
+      },
+      {
+        question: "Which is a market development strategy?",
+        options: [
+          "Entering new markets with existing products",
+          "New products in new markets",
+          "Existing products in existing markets",
+          "New products in existing markets",
+        ],
+        correct: 0,
+      },
+      {
+        question: "A strategic business unit (SBU) is:",
+        options: [
+          "A distinct business with its own mission and competitors",
+          "A department of finance",
+          "A retail store",
+          "A marketing campaign",
+        ],
+        correct: 0,
+      },
+      {
+        question: "Which is a competitive strategy by Porter?",
+        options: ["Cost leadership, differentiation, and focus", "Only growth", "Only price cuts", "Only advertising"],
+        correct: 0,
+      },
+      {
+        question: "Cost leadership strategy means:",
+        options: [
+          "Achieving the lowest operating costs in the industry",
+          "Offering the most expensive products",
+          "Ignoring costs",
+          "Only premium pricing",
+        ],
+        correct: 0,
+      },
+      {
+        question: "Differentiation strategy means:",
+        options: [
+          "Offering unique value that justifies a premium price",
+          "Copying competitors",
+          "Only lower costs",
+          "Reducing quality",
+        ],
+        correct: 0,
+      },
+      {
+        question: "Focus strategy means:",
+        options: [
+          "Serving a narrow segment better than others",
+          "Serving the entire market",
+          "Ignoring segments",
+          "Only global markets",
+        ],
+        correct: 0,
+      },
+
+      // --- Market research ---
+      {
+        question: "Market research is:",
+        options: [
+          "The systematic design and analysis of marketing data",
+          "Only sales reports",
+          "Guessing customer needs",
+          "Product development",
+        ],
+        correct: 0,
+      },
+      {
+        question: "Primary data is:",
+        options: [
+          "Collected fresh for the specific purpose at hand",
+          "Already available data",
+          "Government statistics",
+          "Industry reports",
+        ],
+        correct: 0,
+      },
+      {
+        question: "Secondary data is:",
+        options: [
+          "Data that already exists somewhere",
+          "Data collected for the first time",
+          "Only internal data",
+          "Survey results only",
+        ],
+        correct: 0,
+      },
+      {
+        question: "A focus group is:",
+        options: [
+          "A small group discussion led by a moderator",
+          "A large public survey",
+          "An online poll",
+          "A sales meeting",
+        ],
+        correct: 0,
+      },
+      {
+        question: "A questionnaire should:",
+        options: [
+          "Be clear, unbiased, and easy to complete",
+          "Use leading questions",
+          "Be very long",
+          "Use technical jargon",
+        ],
+        correct: 0,
+      },
+      {
+        question: "Marketing analytics converts:",
+        options: [
+          "Data into actionable marketing insights",
+          "Products into services",
+          "Prices into costs",
+          "Ads into sales only",
+        ],
+        correct: 0,
+      },
+
+      // --- Services marketing ---
+      {
+        question: "The services marketing mix adds which to the 4 Ps?",
+        options: [
+          "People, Process, and Physical Evidence",
+          "Price and Place",
+          "Product and Promotion",
+          "Only People",
+        ],
+        correct: 0,
+      },
+      {
+        question: "Service quality is judged by:",
+        options: [
+          "Reliability, responsiveness, assurance, empathy, tangibles",
+          "Only price",
+          "Only speed",
+          "Employee mood",
+        ],
+        correct: 0,
+      },
+      {
+        question: "'Assurance' in service quality means:",
+        options: [
+          "Employee knowledge and ability to inspire trust",
+          "Guaranteed refunds",
+          "Insurance",
+          "Physical facilities",
+        ],
+        correct: 0,
+      },
+      {
+        question: "'Empathy' in service quality means:",
+        options: [
+          "Caring and individualized attention",
+          "Sympathy for competitors",
+          "Emotional ads",
+          "Low prices",
+        ],
+        correct: 0,
+      },
+      {
+        question: "The service-profit chain links:",
+        options: [
+          "Employee satisfaction to customer loyalty and profits",
+          "Only prices to profits",
+          "Only ads to sales",
+          "Products to costs",
+        ],
+        correct: 0,
+      },
+      {
+        question: "Service blueprinting:",
+        options: [
+          "Maps the service process and customer touchpoints",
+          "Draws product designs",
+          "Creates floor plans",
+          "Plans advertising",
+        ],
+        correct: 0,
+      },
+      {
+        question: "Moment of truth in services is:",
+        options: [
+          "Any moment the customer interacts with the service provider",
+          "The final invoice",
+          "The product launch",
+          "The annual report",
+        ],
+        correct: 0,
+      },
+      {
+        question: "Which service business uses high customer contact?",
+        options: ["A restaurant", "A factory", "A warehouse", "An oil refinery"],
+        correct: 0,
+      },
+
+      // --- International marketing ---
+      {
+        question: "Global marketing means:",
+        options: [
+          "Marketing across national borders",
+          "Marketing in one region only",
+          "Local marketing only",
+          "Online-only marketing",
+        ],
+        correct: 0,
+      },
+      {
+        question: "Standardization in global marketing means:",
+        options: [
+          "Using the same strategy worldwide",
+          "Adapting to each market",
+          "No marketing",
+          "Only price changes",
+        ],
+        correct: 0,
+      },
+      {
+        question: "Adaptation in global marketing means:",
+        options: [
+          "Adjusting the mix to local markets",
+          "Using identical products everywhere",
+          "Ignoring local preferences",
+          "Only one language",
+        ],
+        correct: 0,
+      },
+      {
+        question: "Which is a mode of entering foreign markets?",
+        options: ["Exporting, joint ventures, and direct investment", "Only advertising", "Only pricing", "Only packaging"],
+        correct: 0,
+      },
+      {
+        question: "Exporting means:",
+        options: [
+          "Selling products made in the home country to foreign markets",
+          "Building factories abroad",
+          "Licensing brands",
+          "Merging companies",
+        ],
+        correct: 0,
+      },
+      {
+        question: "A joint venture in global marketing is:",
+        options: [
+          "A partnership with a local firm in a foreign market",
+          "Exporting goods",
+          "A takeover",
+          "A franchise",
+        ],
+        correct: 0,
+      },
+      {
+        question: "Glocalization means:",
+        options: [
+          "Think global, act local",
+          "Think local, act global",
+          "Only global standards",
+          "Only local products",
+        ],
+        correct: 0,
+      },
+      {
+        question: "Culture affects global marketing through:",
+        options: ["Language, values, and customs", "Only currency", "Only distance", "Only climate"],
+        correct: 0,
+      },
+    ];
+
+    // --- Game state -------------------------------------------------
+    const QUESTIONS_PER_SESSION = 10;
+    const POINTS_PER_QUESTION = 10;
+
+    let sessionQuestions = [];
+    let currentIndex = 0;
+    let score = 0;
+    let correctCount = 0;
+    let answered = false;
+
+    // --- DOM helpers --------------------------------------------------
+    const $ = (id) => document.getElementById(id);
+
+    const screens = {
+      start: $("start-screen"),
+      quiz: $("quiz-screen"),
+      results: $("results-screen"),
+      bank: $("bank-screen"),
+    };
+
+    function showScreen(name) {
+      Object.values(screens).forEach((s) => s.classList.remove("active"));
+      screens[name].classList.add("active");
+    }
+
+    function shuffle(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    // --- Quiz logic ---------------------------------------------------
+    function startSession() {
+      sessionQuestions = shuffle(currentBank).slice(0, QUESTIONS_PER_SESSION);
+      currentIndex = 0;
+      score = 0;
+      correctCount = 0;
+      showScreen("quiz");
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      const q = sessionQuestions[currentIndex];
+      const total = QUESTIONS_PER_SESSION;
+      answered = false;
+
+      $("question-counter").textContent = `Question ${currentIndex + 1} / ${total}`;
+      $("score-display").textContent = `Score: ${score}`;
+      $("progress-fill").style.width = `${((currentIndex + 1) / total) * 100}%`;
+      $("question-text").textContent = q.question;
+      $("next-btn").disabled = true;
+
+      const banner = $("feedback-banner");
+      banner.classList.add("hidden");
+      banner.classList.remove("correct", "wrong");
+
+      const answersEl = $("answers");
+      answersEl.innerHTML = "";
+
+      const letters = ["A", "B", "C", "D"];
+      q.options.forEach((option, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "answer-btn";
+        btn.type = "button";
+        btn.dataset.index = idx;
+
+        const letter = document.createElement("span");
+        letter.className = "letter";
+        letter.textContent = letters[idx];
+
+        const text = document.createElement("span");
+        text.textContent = option;
+
+        btn.append(letter, text);
+        btn.addEventListener("click", () => handleAnswer(idx, btn));
+        answersEl.appendChild(btn);
+      });
+    }
+
+    function handleAnswer(selectedIndex, selectedBtn) {
+      if (answered) return;
+      answered = true;
+
+      const q = sessionQuestions[currentIndex];
+      const isCorrect = selectedIndex === q.correct;
+      const buttons = document.querySelectorAll(".answer-btn");
+
+      buttons.forEach((btn) => {
+        btn.disabled = true;
+        const idx = Number(btn.dataset.index);
+        if (idx === q.correct) {
+          btn.classList.add("correct");
+        } else if (idx === selectedIndex && !isCorrect) {
+          btn.classList.add("wrong");
+        } else {
+          btn.classList.add("dim");
+        }
+      });
+
+      const banner = $("feedback-banner");
+      if (isCorrect) {
+        score += POINTS_PER_QUESTION;
+        correctCount++;
+        banner.classList.add("correct");
+        banner.textContent = "✅ Correct! Well done.";
+      } else {
+        banner.classList.add("wrong");
+        banner.textContent = `❌ Not quite. Correct answer: ${q.options[q.correct]}`;
+      }
+
+      $("score-display").textContent = `Score: ${score}`;
+      $("next-btn").disabled = false;
+    }
+
+    function nextQuestion() {
+      currentIndex++;
+      if (currentIndex >= sessionQuestions.length) {
+        showResults();
+      } else {
+        renderQuestion();
+      }
+    }
+
+    // --- Results -------------------------------------------------------
+    function showResults() {
+      const wrongCount = QUESTIONS_PER_SESSION - correctCount;
+      const pct = Math.round((correctCount / QUESTIONS_PER_SESSION) * 100);
+
+      $("correct-count").textContent = correctCount;
+      $("wrong-count").textContent = wrongCount;
+      $("accuracy").textContent = `${pct}%`;
+      $("final-score").textContent = score;
+
+      const circle = $("score-circle");
+      circle.style.setProperty("--p", pct);
+
+      const title = $("results-title");
+      const msg = $("results-message");
+      if (pct >= 90) {
+        title.textContent = "Marketing Master! 🏆";
+        msg.textContent = "Outstanding! You clearly know your marketing inside out.";
+      } else if (pct >= 70) {
+        title.textContent = "Great job! 🎉";
+        msg.textContent = "Solid performance — a quick review of the tricky topics and you'll be unstoppable.";
+      } else if (pct >= 50) {
+        title.textContent = "Not bad! 👍";
+        msg.textContent = "A decent foundation. Replay the quiz to sharpen your weak areas.";
+      } else {
+        title.textContent = "Keep practicing! 📚";
+        msg.textContent = "Don't worry — every session with 10 new random questions is a chance to improve.";
+      }
+
+      showScreen("results");
+    }
+
+    // --- QR code ---------------------------------------------------------
+    function generateQR(url) {
+      const container = $("qrcode");
+      if (!container) return;
+      container.innerHTML = "";
+      if (typeof QRCode !== "undefined") {
+        new QRCode(container, {
+          text: url,
+          width: 190,
+          height: 190,
+          correctLevel: QRCode.CorrectLevel.H,
+        });
+      } else {
+        // Offline fallback: render via public QR image API
+        const img = document.createElement("img");
+        img.src =
+          "https://api.qrserver.com/v1/create-qr-code/?size=190x190&data=" +
+          encodeURIComponent(url);
+        img.alt = "QR code for " + url;
+        container.appendChild(img);
+      }
+    }
+
+    function initQR() {
+      // NOTE: update this URL when you host the v1 app (e.g. its own GitHub Pages URL)
+      const url = "https://vaselic.github.io/marketing-quiz-v1/";
+      generateQR(url);
+    }
+
+    // --- Question bank management ------------------------------------------
+    const STORAGE_KEY = "marketingiq_v1_question_bank_v1";
+    const MODIFIED_KEY = "marketingiq_v1_bank_modified_v1";
+    const TOKEN_KEY = "marketingiq_v1_github_token_v1";
+    const GIST_ID = "9fa99d6e9bf61722ca0e20f4150a4483";
+    const GIST_RAW_URL =
+      "https://gist.githubusercontent.com/Vaselic/" + GIST_ID + "/raw/questions.json";
+    const GIST_API_URL = "https://api.github.com/gists/" + GIST_ID;
+
+    let syncMode = "local"; // 'local' | 'syncing' | 'cloud' | 'error'
+    let syncError = "";
+
+    function setSyncStatus(mode, text) {
+      syncMode = mode;
+      const status = $("sync-status");
+      if (!status) return;
+      status.className = "sync-status " + mode;
+      $("sync-text").textContent = text;
+    }
+
+    function updateBankStat() {
+      const stat = $("bank-size-stat");
+      if (stat) stat.textContent = currentBank.length;
+    }
+
+    async function loadBank() {
+      // Decide whether the local bank contains un-published changes.
+      // If the user has no token and the local bank was modified, treat it as
+      // the source of truth — otherwise the cloud fetch would wipe their edits.
+      const token = localStorage.getItem(TOKEN_KEY);
+      const localModified = localStorage.getItem(MODIFIED_KEY);
+      const hasLocalEdits = !token && localModified && localModified !== "synced";
+
+      // 1) Try cloud (gist) — the freshest source when we can publish to it
+      try {
+        setSyncStatus("syncing", "Fetching latest questions from cloud…");
+        const res = await fetch(GIST_API_URL, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const meta = await res.json();
+        const content = meta.files && meta.files["questions.json"]
+          ? meta.files["questions.json"].content
+          : null;
+        if (!content) throw new Error("No questions file in gist");
+        const cloud = JSON.parse(content);
+        if (Array.isArray(cloud) && cloud.length > 0) {
+          if (hasLocalEdits) {
+            // Keep the user's un-published local edits (e.g. questions added
+            // without a token). The cloud stays untouched until a token is set.
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+              const parsed = JSON.parse(saved);
+              if (Array.isArray(parsed) && parsed.length > 0) {
+                currentBank = parsed;
+              }
+            }
+            setSyncStatus("local", "📝 Showing your local edits — cloud has different questions (add a token to publish)");
+            return currentBank;
+          }
+          currentBank = cloud;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(currentBank));
+          localStorage.setItem(MODIFIED_KEY, "synced");
+          setSyncStatus("cloud", "☁️ Cloud-synced — latest questions loaded");
+          return currentBank;
+        }
+        throw new Error("Empty bank");
+      } catch (e) {
+        // 2) Fall back to local saved bank
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              currentBank = parsed;
+              setSyncStatus("local", "Offline — using locally saved questions");
+              return currentBank;
+            }
+          }
+        } catch (e2) {
+          console.warn("Could not read saved question bank:", e2);
+        }
+        // 3) Fall back to built-in defaults
+        currentBank = QUESTION_BANK;
+        setSyncStatus("error", "⚠️ Cloud unavailable — using built-in questions");
+        syncError = String(e);
+        return currentBank;
+      }
+    }
+
+    function saveBank() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(currentBank));
+      } catch (e) {
+        console.warn("Could not save question bank:", e);
+        alert("Warning: could not save changes in this browser. They will be lost on reload.");
+      }
+      updateBankStat();
+      // Publish to cloud if a token is set
+      const token = localStorage.getItem(TOKEN_KEY);
+      if (token) {
+        // Mark as modified until the publish confirms — so a reload mid-publish
+        // still keeps the local bank instead of reverting to the stale cloud.
+        localStorage.setItem(MODIFIED_KEY, new Date().toISOString());
+        publishBank(token);
+      } else {
+        // No token: keep these edits locally so they survive reloads.
+        localStorage.setItem(MODIFIED_KEY, new Date().toISOString());
+        setSyncStatus("local", "Saved locally — add a GitHub token to share with everyone");
+      }
+    }
+
+    async function publishBank(token) {
+      setSyncStatus("syncing", "Publishing changes to cloud…");
+      try {
+        const res = await fetch(GIST_API_URL, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/vnd.github+json",
+            "Authorization": "token " + token,
+          },
+          body: JSON.stringify({
+            files: {
+              "questions.json": {
+                content: JSON.stringify(currentBank, null, 2),
+              },
+            },
+          }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.message || "HTTP " + res.status);
+        }
+        // Published successfully — cloud is now the source of truth again.
+        localStorage.setItem(MODIFIED_KEY, "synced");
+        setSyncStatus("cloud", "☁️ Published — everyone will see this bank next session");
+        return true;
+      } catch (e) {
+        console.error("Publish failed:", e);
+        setSyncStatus("error", "⚠️ Publish failed — " + e.message);
+        alert("Publish to cloud failed: " + e.message);
+        return false;
+      }
+    }
+
+    async function refreshBank() {
+      await loadBank();
+      renderBank();
+    }
+
+    function saveToken(token) {
+      const trimmed = token.trim();
+      if (!trimmed) {
+        localStorage.removeItem(TOKEN_KEY);
+        // Keep the current local bank as source of truth after removing token.
+        localStorage.setItem(MODIFIED_KEY, new Date().toISOString());
+        setSyncStatus("local", "Token removed — changes stay local only");
+        return;
+      }
+      localStorage.setItem(TOKEN_KEY, trimmed);
+      setSyncStatus("syncing", "Token saved — testing connection…");
+      publishBank(trimmed).then((ok) => {
+        if (!ok) {
+          // Invalid token — undo the sign-in so students stay locked out.
+          localStorage.removeItem(TOKEN_KEY);
+          return;
+        }
+        // Sign-in OK — reveal Manage Questions, hide the sign-in panel,
+        // and open the bank.
+        $("manage-btn").classList.remove("hidden");
+        $("teacher-signin").classList.add("hidden");
+        showScreen("bank");
+        renderBank();
+      });
+    }
+
+    function resetBank() {
+      if (confirm("Reset the question bank to the original 40 default questions? Your changes will be lost.")) {
+        currentBank = [...QUESTION_BANK];
+        saveBank();
+        renderBank();
+      }
+    }
+
+    function renderBank() {
+      const list = $("bank-list");
+      $("bank-count").textContent = `${currentBank.length} questions in bank`;
+      list.innerHTML = "";
+      if (currentBank.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "bank-empty";
+        empty.textContent = "No questions yet — click '+ Add Question' to create one.";
+        list.appendChild(empty);
+        return;
+      }
+      currentBank.forEach((q, i) => {
+        const item = document.createElement("div");
+        item.className = "bank-item";
+
+        const num = document.createElement("div");
+        num.className = "bank-item-num";
+        num.textContent = i + 1;
+
+        const body = document.createElement("div");
+        body.className = "bank-item-body";
+        const qText = document.createElement("div");
+        qText.className = "bank-item-q";
+        qText.textContent = q.question;
+        body.appendChild(qText);
+
+        const opts = document.createElement("div");
+        opts.className = "bank-item-opts";
+        q.options.forEach((opt, idx) => {
+          const span = document.createElement("span");
+          span.className = "opt" + (idx === q.correct ? " correct" : "");
+          span.textContent = `${String.fromCharCode(65 + idx)}. ${opt}`;
+          opts.appendChild(span);
+        });
+        body.appendChild(opts);
+
+        const actions = document.createElement("div");
+        actions.className = "bank-item-actions";
+        const editBtn = document.createElement("button");
+        editBtn.className = "btn-sm";
+        editBtn.type = "button";
+        editBtn.textContent = "Edit";
+        editBtn.addEventListener("click", () => openEditor(i));
+        const delBtn = document.createElement("button");
+        delBtn.className = "btn-sm btn-danger";
+        delBtn.type = "button";
+        delBtn.textContent = "Delete";
+        delBtn.addEventListener("click", () => deleteQuestion(i));
+        actions.append(editBtn, delBtn);
+
+        item.append(num, body, actions);
+        list.appendChild(item);
+      });
+    }
+
+    function deleteQuestion(index) {
+      if (confirm(`Delete question:\n\n"${currentBank[index].question}"`)) {
+        currentBank.splice(index, 1);
+        saveBank();
+        renderBank();
+      }
+    }
+
+    // --- Editor ------------------------------------------------------------
+    let editingIndex = -1;
+
+    function openEditor(index) {
+      editingIndex = index;
+      const isNew = index === -1;
+      const q = isNew ? { question: "", options: ["", "", "", ""], correct: 0 } : { ...currentBank[index] };
+
+      $("editor-title").textContent = isNew ? "Add Question" : "Edit Question";
+      $("editor-question").value = q.question;
+
+      // Build option inputs
+      const optionsWrap = $("editor-options");
+      optionsWrap.innerHTML = "";
+      q.options.forEach((opt, idx) => {
+        const field = document.createElement("div");
+        field.className = "editor-field";
+        const label = document.createElement("label");
+        label.innerHTML = `<span class="opt-letter">${String.fromCharCode(65 + idx)}</span> Option`;
+        const input = document.createElement("input");
+        input.type = "text";
+        input.value = opt;
+        input.dataset.optIndex = idx;
+        input.placeholder = `Enter option ${String.fromCharCode(65 + idx)}`;
+        field.append(label, input);
+        optionsWrap.appendChild(field);
+      });
+
+      // Build correct-answer selector
+      const select = $("editor-correct");
+      select.innerHTML = "";
+      q.options.forEach((_, idx) => {
+        const optEl = document.createElement("option");
+        optEl.value = idx;
+        optEl.textContent = `${String.fromCharCode(65 + idx)}`;
+        if (idx === q.correct) optEl.selected = true;
+        select.appendChild(optEl);
+      });
+
+      $("editor-overlay").classList.remove("hidden");
+      $("editor-question").focus();
+    }
+
+    function closeEditor() {
+      $("editor-overlay").classList.add("hidden");
+      editingIndex = -1;
+    }
+
+    function saveQuestion() {
+      const question = $("editor-question").value.trim();
+      const optionInputs = [...document.querySelectorAll("#editor-options input")];
+      const options = optionInputs.map((inp) => inp.value.trim());
+      const correct = Number($("editor-correct").value);
+
+      if (!question) {
+        alert("Please enter the question text.");
+        return;
+      }
+      if (options.some((o) => !o)) {
+        alert("All 4 options must be filled in.");
+        return;
+      }
+      if (correct < 0 || correct > options.length - 1) {
+        alert("Please select the correct answer.");
+        return;
+      }
+
+      if (editingIndex === -1) {
+        currentBank.push({ question, options, correct });
+      } else {
+        currentBank[editingIndex] = { question, options, correct };
+      }
+      saveBank();
+      renderBank();
+      closeEditor();
+    }
+
+    // --- Event wiring ----------------------------------------------------
+    $("start-btn").addEventListener("click", startSession);
+    $("restart-btn").addEventListener("click", startSession);
+    $("next-btn").addEventListener("click", nextQuestion);
+
+    // Bank navigation
+    $("manage-btn").addEventListener("click", () => {
+      showScreen("bank");
+      renderBank();
+      // Show the sign-in panel only if the teacher hasn't signed in yet.
+      const signedIn = !!localStorage.getItem(TOKEN_KEY);
+      $("teacher-signin").classList.toggle("hidden", signedIn);
+    });
+    $("bank-back-btn").addEventListener("click", () => showScreen("start"));
+    $("bank-add-btn").addEventListener("click", () => openEditor(-1));
+    $("bank-refresh-btn").addEventListener("click", () => refreshBank());
+    $("token-save-btn").addEventListener("click", () => {
+      const val = $("token-input").value.trim();
+      if (!val) {
+        // Sign out: clear token + show the sign-in panel again
+        localStorage.removeItem(TOKEN_KEY);
+        setSyncStatus("local", "Token removed — changes stay local only");
+        $("token-input").value = "";
+        $("teacher-signin").classList.remove("hidden");
+        $("manage-btn").classList.add("hidden");
+        return;
+      }
+      saveToken(val);
+      $("token-input").value = "";
+    });
+
+    // Pre-fill token input if one is saved
+    (function () {
+      const saved = localStorage.getItem(TOKEN_KEY);
+      // Manage Questions is for teachers only: show it when a token is
+      // saved on this device, or when the URL has "#teacher" (used to
+      // reach the sign-in panel on a brand-new teacher device).
+      const teacherUrl = window.location.hash.indexOf("teacher") !== -1;
+      if (saved || teacherUrl) {
+        $("manage-btn").classList.remove("hidden");
+      }
+      if (saved) {
+        $("token-input").value = saved;
+        // Teacher already signed in — hide the sign-in panel inside the bank screen.
+        $("teacher-signin").classList.add("hidden");
+      }
+    })();
+
+    // Editor
+    $("editor-close-btn").addEventListener("click", closeEditor);
+    $("editor-cancel-btn").addEventListener("click", closeEditor);
+    $("editor-save-btn").addEventListener("click", saveQuestion);
+    $("editor-overlay").addEventListener("click", (e) => {
+      if (e.target === $("editor-overlay")) closeEditor();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !$("editor-overlay").classList.contains("hidden")) {
+        closeEditor();
+      }
+    });
+
+    // --- Init ------------------------------------------------------------
+    let currentBank = QUESTION_BANK;
+
+    loadBank().then(() => {
+      updateBankStat();
+      renderBank();
+    });
+
+    // Show start screen on load
+    showScreen("start");
+    initQR();
+  </script>
+</body>
+</html>
