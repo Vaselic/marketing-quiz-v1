@@ -1041,7 +1041,7 @@
           </div>
         </div>
         <div class="btn-row">
-          <button id="restart-btn" class="btn-primary" type="button">Play Again</button>
+          <button id="finish-btn" class="btn-primary" type="button">Finish</button>
         </div>
       </div>
     </section>
@@ -3271,7 +3271,21 @@
     $("start-btn").addEventListener("click", showNameForm);
     $("name-continue-btn").addEventListener("click", continueWithName);
     $("name-back-btn").addEventListener("click", cancelNameForm);
-    $("restart-btn").addEventListener("click", startSession);
+    $("finish-btn").addEventListener("click", () => {
+      // Clear the player name so the next student can enter their own.
+      playerName = "";
+      $("player-name-tag").textContent = "";
+      $("player-name-tag").classList.add("hidden");
+      $("results-player").classList.add("hidden");
+      $("results-player").textContent = "";
+      $("first-name-input").value = "";
+      $("last-name-input").value = "";
+      // Return to start screen (shows name form again for the next student).
+      showScreen("start");
+      if (window.matchMedia("(max-width: 768px)").matches) {
+        showNameForm();
+      }
+    });
     $("next-btn").addEventListener("click", nextQuestion);
 
     // Pressing Enter in either name field continues to the quiz
