@@ -3338,8 +3338,12 @@
       renderBank();
     });
 
-    // Show start screen on load
+    // Show start screen on load. On small screens (students who scanned the
+    // QR code on their phones) skip straight to the name entry form.
     showScreen("start");
+    if (window.matchMedia("(max-width: 768px)").matches) {
+      showNameForm();
+    }
     initQR();
   </script>
 </body>
