@@ -2899,21 +2899,11 @@
       const circle = $("score-circle");
       circle.style.setProperty("--p", pct);
 
+      // No title or message text on the results screen regardless of score.
       const title = $("results-title");
       const msg = $("results-message");
-      if (pct >= 90) {
-        title.textContent = "Marketing Master! 🏆";
-        msg.textContent = "Outstanding! You clearly know your marketing inside out.";
-      } else if (pct >= 70) {
-        title.textContent = "Great job! 🎉";
-        msg.textContent = "Solid performance — a quick review of the tricky topics and you'll be unstoppable.";
-      } else if (pct >= 50) {
-        title.textContent = "";
-        msg.textContent = "";
-      } else {
-        title.textContent = "Keep practicing! 📚";
-        msg.textContent = "Don't worry — every session with 10 new random questions is a chance to improve.";
-      }
+      title.textContent = "";
+      msg.textContent = "";
 
       showScreen("results");
     }
