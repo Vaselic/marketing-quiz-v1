@@ -881,8 +881,6 @@
 
         <!-- NAME FORM - students enter their name before playing -->
         <div id="name-form" class="name-form hidden">
-          <div class="player-tag">👤 Who's playing?</div>
-          <p class="name-hint">Enter your first name and last name so your result can be identified.</p>
           <div>
             <label for="first-name-input">First name</label>
             <input id="first-name-input" type="text" placeholder="e.g. Ana" autocomplete="given-name" maxlength="40" />
@@ -892,7 +890,7 @@
             <input id="last-name-input" type="text" placeholder="e.g. Marković" autocomplete="family-name" maxlength="40" />
           </div>
           <div class="name-actions">
-            <button id="name-continue-btn" class="btn-primary" type="button">Start Playing ▶</button>
+            <button id="name-continue-btn" class="btn-primary" type="button">Start</button>
             <button id="name-back-btn" class="btn-ghost" type="button">← Back</button>
           </div>
         </div>
@@ -2765,8 +2763,8 @@
     function continueWithName() {
       const first = $("first-name-input").value.trim();
       const last = $("last-name-input").value.trim();
-      if (!first && !last) {
-        alert("Please enter your first name and last name to start.");
+      if (!first || !last) {
+        alert("Please enter both your first name and last name to start.");
         return;
       }
       playerName = [first, last].filter(Boolean).join(" ").slice(0, 80);
