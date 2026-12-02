@@ -3272,19 +3272,10 @@
     $("name-continue-btn").addEventListener("click", continueWithName);
     $("name-back-btn").addEventListener("click", cancelNameForm);
     $("finish-btn").addEventListener("click", () => {
-      // Clear the player name so the next student can enter their own.
-      playerName = "";
-      $("player-name-tag").textContent = "";
-      $("player-name-tag").classList.add("hidden");
-      $("results-player").classList.add("hidden");
-      $("results-player").textContent = "";
-      $("first-name-input").value = "";
-      $("last-name-input").value = "";
-      // Return to start screen (shows name form again for the next student).
-      showScreen("start");
-      if (window.matchMedia("(max-width: 768px)").matches) {
-        showNameForm();
-      }
+      // End the session: keep the results on screen, no navigation back.
+      const btn = $("finish-btn");
+      btn.disabled = true;
+      btn.textContent = "Session Finished ✓";
     });
     $("next-btn").addEventListener("click", nextQuestion);
 
