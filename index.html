@@ -900,7 +900,7 @@
         </div>
 
         <div style="margin-top: 12px;">
-          <button id="manage-btn" class="btn-ghost hidden" type="button">📚 Manage Questions</button>
+          <button id="manage-btn" class="btn-ghost" type="button">📚 Manage Questions</button>
         </div>
 
         <!-- QR CODE - shown on desktop/projector so students can scan -->
@@ -909,6 +909,29 @@
           <div class="qr-box">
             <div id="qrcode"></div>
             <p class="qr-hint">Scan with your phone camera to open the quiz and start playing.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SIGN-IN SCREEN (teacher only) -->
+    <section id="signin-screen" class="screen">
+      <div class="card">
+        <div class="bank-header">
+          <div>
+            <div class="badge">Teacher</div>
+            <h1>Sign In</h1>
+          </div>
+          <button id="signin-back-btn" class="btn-ghost" type="button">← Back</button>
+        </div>
+        <div class="token-box" style="margin-top: 12px;">
+          <div class="token-inner" style="padding: 16px;">
+            <p class="token-hint">
+              Enter your GitHub <em>Personal Access Token</em> to unlock question management.
+              Students never need this — it's only to publish your edits to all players.
+            </p>
+            <input id="token-input" type="password" placeholder="ghp_..." autocomplete="off" />
+            <button id="token-save-btn" class="btn-sm" type="button">Sign in</button>
           </div>
         </div>
       </div>
@@ -929,20 +952,7 @@
           <span id="sync-text">Checking for updates…</span>
         </div>
 
-        <!-- TEACHER SIGN-IN — shown inside the bank screen until a token is saved -->
-        <div id="teacher-signin" class="teacher-signin">
-          <details class="token-box" id="token-box">
-            <summary>🔑 Teacher sign in</summary>
-            <div class="token-inner">
-              <p class="token-hint">
-                Enter your GitHub <em>Personal Access Token</em> to unlock question management.
-                Students never need this — it's only to publish your edits to all players.
-              </p>
-              <input id="token-input" type="password" placeholder="ghp_..." autocomplete="off" />
-              <button id="token-save-btn" class="btn-sm" type="button">Sign in</button>
-            </div>
-          </details>
-        </div>
+        <!-- TEACHER SIGN-IN removed — now a dedicated signin-screen -->
 
         <div class="bank-toolbar">
           <span id="bank-count" class="bank-count"></span>
@@ -2727,6 +2737,7 @@
 
     const screens = {
       start: $("start-screen"),
+      signin: $("signin-screen"),
       quiz: $("quiz-screen"),
       results: $("results-screen"),
       bank: $("bank-screen"),
@@ -3102,10 +3113,7 @@
           localStorage.removeItem(TOKEN_KEY);
           return;
         }
-        // Sign-in OK — reveal Manage Questions, hide the sign-in panel,
-        // and open the bank.
-        $("manage-btn").classList.remove("hidden");
-        $("teacher-signin").classList.add("hidden");
+        // Sign-in OK — open the question bank where questions can be edited.
         showScreen("bank");
         renderBank();
       });
@@ -3278,44 +3286,38 @@
 
     // Bank navigation
     $("manage-btn").addEventListener("click", () => {
-      showScreen("bank");
-      renderBank();
-      // Show the sign-in panel only if the teacher hasn't signed in yet.
       const signedIn = !!localStorage.getItem(TOKEN_KEY);
-      $("teacher-signin").classList.toggle("hidden", signedIn);
+      if (signedIn) {
+        showScreen("bank");
+        renderBank();
+      } else {
+        showScreen("signin");
+        $("token-input").focus();
+      }
     });
     $("bank-back-btn").addEventListener("click", () => showScreen("start"));
+    $("signin-back-btn").addEventListener("click", () => showScreen("start"));
     $("bank-add-btn").addEventListener("click", () => openEditor(-1));
     $("bank-refresh-btn").addEventListener("click", () => refreshBank());
     $("token-save-btn").addEventListener("click", () => {
       const val = $("token-input").value.trim();
       if (!val) {
-        // Sign out: clear token + show the sign-in panel again
+        // Sign out: clear token + return to the sign-in screen
         localStorage.removeItem(TOKEN_KEY);
         setSyncStatus("local", "Token removed — changes stay local only");
         $("token-input").value = "";
-        $("teacher-signin").classList.remove("hidden");
-        $("manage-btn").classList.add("hidden");
+        showScreen("signin");
         return;
       }
       saveToken(val);
       $("token-input").value = "";
     });
 
-    // Pre-fill token input if one is saved
+    // Pre-fill token input if one is saved (so re-signing in is one click)
     (function () {
       const saved = localStorage.getItem(TOKEN_KEY);
-      // Manage Questions is for teachers only: show it when a token is
-      // saved on this device, or when the URL has "#teacher" (used to
-      // reach the sign-in panel on a brand-new teacher device).
-      const teacherUrl = window.location.hash.indexOf("teacher") !== -1;
-      if (saved || teacherUrl) {
-        $("manage-btn").classList.remove("hidden");
-      }
       if (saved) {
         $("token-input").value = saved;
-        // Teacher already signed in — hide the sign-in panel inside the bank screen.
-        $("teacher-signin").classList.add("hidden");
       }
     })();
 
