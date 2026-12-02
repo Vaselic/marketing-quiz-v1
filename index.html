@@ -524,6 +524,21 @@
       }
     }
 
+    /* On small screens (students' phones), declutter the home screen:
+       hide the subtitle, the stat squares, and the back button on the
+       name form. The projector/large screen keeps everything. */
+    @media (max-width: 768px) {
+      #start-screen .subtitle {
+        display: none;
+      }
+      #start-screen .stats-row {
+        display: none;
+      }
+      #name-back-btn {
+        display: none;
+      }
+    }
+
     /* Secondary button */
     .btn-ghost {
       background: transparent;
@@ -849,6 +864,19 @@
       <div class="card hero">
         <div class="badge">Faculty of Economics • Marketing</div>
         <h1>MarketingIQ</h1>
+        <p class="subtitle">
+          Test your knowledge of marketing fundamentals.
+        </p>
+        <div class="stats-row">
+          <div class="stat">
+            <span class="stat-value">10</span>
+            <span class="stat-label">Questions / session</span>
+          </div>
+          <div class="stat">
+            <span id="bank-size-stat" class="stat-value">40</span>
+            <span class="stat-label">Question bank</span>
+          </div>
+        </div>
         <button id="start-btn" class="btn-primary" type="button">Start Quiz</button>
 
         <!-- NAME FORM - students enter their name before playing -->
@@ -865,6 +893,7 @@
           </div>
           <div class="name-actions">
             <button id="name-continue-btn" class="btn-primary" type="button">Start Playing ▶</button>
+            <button id="name-back-btn" class="btn-ghost" type="button">← Back</button>
           </div>
         </div>
 
@@ -2748,6 +2777,13 @@
       startSession();
     }
 
+    function cancelNameForm() {
+      $("name-form").classList.add("hidden");
+      $("start-btn").classList.remove("hidden");
+      $("first-name-input").value = "";
+      $("last-name-input").value = "";
+    }
+
     function renderQuestion() {
       const q = sessionQuestions[currentIndex];
       const total = QUESTIONS_PER_SESSION;
@@ -3224,6 +3260,7 @@
     // --- Event wiring ----------------------------------------------------
     $("start-btn").addEventListener("click", showNameForm);
     $("name-continue-btn").addEventListener("click", continueWithName);
+    $("name-back-btn").addEventListener("click", cancelNameForm);
     $("restart-btn").addEventListener("click", startSession);
     $("next-btn").addEventListener("click", nextQuestion);
 
