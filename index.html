@@ -1040,9 +1040,6 @@
             <span class="stat-label">Accuracy</span>
           </div>
         </div>
-        <div class="btn-row">
-          <button id="finish-btn" class="btn-primary" type="button">Finish</button>
-        </div>
       </div>
     </section>
   </main>
@@ -3274,12 +3271,6 @@
     $("start-btn").addEventListener("click", showNameForm);
     $("name-continue-btn").addEventListener("click", continueWithName);
     $("name-back-btn").addEventListener("click", cancelNameForm);
-    $("finish-btn").addEventListener("click", () => {
-      // End the session: keep the results on screen, no navigation back.
-      const btn = $("finish-btn");
-      btn.disabled = true;
-      btn.textContent = "Session Finished ✓";
-    });
     $("next-btn").addEventListener("click", nextQuestion);
 
     // Pressing Enter in either name field continues to the quiz
