@@ -2770,6 +2770,7 @@
     // Show the name form when the student taps "Start Quiz"
     function showNameForm() {
       $("start-btn").classList.add("hidden");
+      $("manage-btn").classList.add("hidden");
       $("name-form").classList.remove("hidden");
       $("first-name-input").focus();
     }
@@ -2787,12 +2788,14 @@
       $("player-name-tag").classList.remove("hidden");
       $("name-form").classList.add("hidden");
       $("start-btn").classList.remove("hidden");
+      $("manage-btn").classList.remove("hidden");
       startSession();
     }
 
     function cancelNameForm() {
       $("name-form").classList.add("hidden");
       $("start-btn").classList.remove("hidden");
+      $("manage-btn").classList.remove("hidden");
       $("first-name-input").value = "";
       $("last-name-input").value = "";
     }
