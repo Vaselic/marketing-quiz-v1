@@ -761,6 +761,48 @@
       border-color: var(--danger);
       color: var(--danger);
     }
+    .btn-danger {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--danger);
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.08);
+      border-color: var(--danger);
+    }
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+    }
+    .history-item-date {
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+    .history-item-name {
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    .history-item-score {
+      flex-shrink: 0;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--primary-hover);
+    }
+    .history-item-score.low {
+      color: var(--danger);
+    }
     .bank-empty {
       color: var(--muted);
       text-align: center;
@@ -902,6 +944,9 @@
         <div style="margin-top: 12px;">
           <button id="manage-btn" class="btn-ghost" type="button">📚 Manage Questions</button>
         </div>
+        <div style="margin-top: 8px;">
+          <button id="history-btn" class="btn-ghost" type="button">📊 Session History</button>
+        </div>
 
         <!-- QR CODE - shown on desktop/projector so students can scan -->
         <div class="qr-section">
@@ -962,6 +1007,26 @@
           </div>
         </div>
         <div id="bank-list" class="bank-list"></div>
+      </div>
+    </section>
+
+    <!-- SESSION HISTORY SCREEN -->
+    <section id="history-screen" class="screen">
+      <div class="card">
+        <div class="bank-header">
+          <div>
+            <div class="badge">History</div>
+            <h1>Session History</h1>
+          </div>
+          <button id="history-back-btn" class="btn-ghost" type="button">← Back</button>
+        </div>
+        <div class="bank-toolbar">
+          <span id="history-count" class="bank-count"></span>
+          <div class="bank-toolbar-btns">
+            <button id="history-delete-btn" class="btn-danger" type="button">🗑 Delete History</button>
+          </div>
+        </div>
+        <div id="history-list" class="bank-list"></div>
       </div>
     </section>
 
@@ -2732,12 +2797,22 @@
     // --- DOM helpers --------------------------------------------------
     const $ = (id) => document.getElementById(id);
 
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
     const screens = {
       start: $("start-screen"),
       signin: $("signin-screen"),
       quiz: $("quiz-screen"),
       results: $("results-screen"),
       bank: $("bank-screen"),
+      history: $("history-screen"),
     };
 
     function showScreen(name) {
@@ -2768,6 +2843,7 @@
     function showNameForm() {
       $("start-btn").classList.add("hidden");
       $("manage-btn").classList.add("hidden");
+      $("history-btn").classList.add("hidden");
       $("name-form").classList.remove("hidden");
       $("first-name-input").focus();
     }
@@ -2786,6 +2862,7 @@
       $("name-form").classList.add("hidden");
       $("start-btn").classList.remove("hidden");
       $("manage-btn").classList.remove("hidden");
+      $("history-btn").classList.remove("hidden");
       startSession();
     }
 
@@ -2793,6 +2870,7 @@
       $("name-form").classList.add("hidden");
       $("start-btn").classList.remove("hidden");
       $("manage-btn").classList.remove("hidden");
+      $("history-btn").classList.remove("hidden");
       $("first-name-input").value = "";
       $("last-name-input").value = "";
     }
@@ -2880,6 +2958,77 @@
     }
 
     // --- Results -------------------------------------------------------
+    const HISTORY_KEY = "marketingiq_v1_history_v1";
+
+    function getHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistory() {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(getHistory()));
+    }
+
+    function addHistoryEntry() {
+      if (!playerName) return;
+      const entry = {
+        date: new Date().toISOString(),
+        firstName: $("first-name-input").value.trim(),
+        lastName: $("last-name-input").value.trim(),
+        name: playerName,
+        score: score,
+      };
+      const history = getHistory();
+      history.unshift(entry);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+    }
+
+    function renderHistory() {
+      const list = $("history-list");
+      const history = getHistory();
+      $("history-count").textContent =
+        history.length === 0 ? "No sessions yet" : `${history.length} session${history.length === 1 ? "" : "s"}`;
+
+      if (history.length === 0) {
+        list.innerHTML = '<div class="bank-empty">No sessions have been played yet.</div>';
+        return;
+      }
+
+      list.innerHTML = history
+        .map((h) => {
+          const d = new Date(h.date);
+          const dateStr = d.toLocaleString(undefined, {
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+          const name = h.firstName && h.lastName ? `${h.firstName} ${h.lastName}` : h.name || "—";
+          const scoreStr = `${h.score} / 100`;
+          const low = h.score < 50;
+          return `
+            <div class="history-item">
+              <div>
+                <div class="history-item-name">${escapeHtml(name)}</div>
+                <div class="history-item-date">${dateStr}</div>
+              </div>
+              <div class="history-item-score${low ? " low" : ""}">${scoreStr}</div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function deleteHistory() {
+      if (!confirm("Delete all session history? This cannot be undone.")) return;
+      localStorage.removeItem(HISTORY_KEY);
+      renderHistory();
+    }
+
     function showResults() {
       const wrongCount = QUESTIONS_PER_SESSION - correctCount;
       const pct = Math.round((correctCount / QUESTIONS_PER_SESSION) * 100);
@@ -2904,6 +3053,9 @@
       const msg = $("results-message");
       title.textContent = "";
       msg.textContent = "";
+
+      // Record this session in the local history
+      addHistoryEntry();
 
       showScreen("results");
     }
@@ -3286,6 +3438,15 @@
     });
     $("bank-back-btn").addEventListener("click", () => showScreen("start"));
     $("signin-back-btn").addEventListener("click", () => showScreen("start"));
+
+    // History
+    $("history-btn").addEventListener("click", () => {
+      showScreen("history");
+      renderHistory();
+    });
+    $("history-back-btn").addEventListener("click", () => showScreen("start"));
+    $("history-delete-btn").addEventListener("click", deleteHistory);
+
     $("bank-add-btn").addEventListener("click", () => openEditor(-1));
     $("bank-refresh-btn").addEventListener("click", () => refreshBank());
     $("token-save-btn").addEventListener("click", () => {
