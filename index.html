@@ -525,9 +525,9 @@
     }
 
     /* On small screens (students' phones), declutter the home screen:
-       hide the subtitle, the stat squares, the badge, and the back
-       button on the name form. The projector/large screen keeps
-       everything. */
+       hide the subtitle, the stat squares, the badge, the back
+       button on the name form, and the session results panel.
+       The projector/large screen keeps everything. */
     @media (max-width: 768px) {
       #start-screen .subtitle {
         display: none;
@@ -539,6 +539,9 @@
         display: none;
       }
       #name-back-btn {
+        display: none;
+      }
+      #session-results {
         display: none;
       }
     }
