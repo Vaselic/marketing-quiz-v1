@@ -2964,8 +2964,12 @@
     }
 
     // --- Results -------------------------------------------------------
-    // In-memory list of played sessions this app run. Cleared when the app closes.
-    const sessionResults = [];
+    // Per-tab list of played sessions. Survives a page refresh so results
+    // are visible on the home screen after a quiz, but is cleared when the
+    // tab/app is closed (sessionStorage, not localStorage). One list per
+    // tab — devices don't share it.
+    const RESULTS_KEY = "marketingiq_v1_session_results_v1";
+    const sessionResults = JSON.parse(sessionStorage.getItem(RESULTS_KEY) || "[]");
 
     function addSessionResult() {
       if (!playerName) return;
@@ -2974,6 +2978,7 @@
         score: score,
         time: new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }),
       });
+      sessionStorage.setItem(RESULTS_KEY, JSON.stringify(sessionResults));
       renderSessionResults();
     }
 
@@ -3462,6 +3467,7 @@
     if (window.matchMedia("(max-width: 768px)").matches) {
       showNameForm();
     }
+    renderSessionResults();
     initQR();
   </script>
 </body>
