@@ -2964,22 +2964,81 @@
     }
 
     // --- Results -------------------------------------------------------
-    // Per-tab list of played sessions. Survives a page refresh so results
-    // are visible on the home screen after a quiz, but is cleared when the
-    // tab/app is closed (sessionStorage, not localStorage). One list per
-    // tab — devices don't share it.
+    // List of played sessions shown on the home screen (projector / big screen).
+    // Kept per tab in sessionStorage (cleared when the app closes) and synced
+    // across devices through ntfy.sh — a free anonymous pub/sub relay with CORS
+    // enabled. Phones publish each finished session; the projector pulls cached
+    // messages on load and subscribes live, so results from phones appear in
+    // real time without refreshing.
     const RESULTS_KEY = "marketingiq_v1_session_results_v1";
+    const RESULTS_TOPIC = "marketingiq-v1-results-9fa99d6e"; // shared classroom topic
     const sessionResults = JSON.parse(sessionStorage.getItem(RESULTS_KEY) || "[]");
+
+    function newResultId() {
+      return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+    }
 
     function addSessionResult() {
       if (!playerName) return;
-      sessionResults.push({
+      const entry = {
+        id: newResultId(),
         name: playerName,
         score: score,
         time: new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }),
-      });
-      sessionStorage.setItem(RESULTS_KEY, JSON.stringify(sessionResults));
-      renderSessionResults();
+      };
+      pushSessionResult(entry);
+      publishSessionResult(entry); // fire-and-forget to ntfy.sh (other devices)
+    }
+
+    function pushSessionResult(entry) {
+      if (!entry || !entry.id) return;
+      if (!sessionResults.some((r) => r.id === entry.id)) {
+        sessionResults.push(entry);
+        sessionStorage.setItem(RESULTS_KEY, JSON.stringify(sessionResults));
+        renderSessionResults();
+      }
+    }
+
+    function publishSessionResult(entry) {
+      fetch(`https://ntfy.sh/${RESULTS_TOPIC}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: entry.id, name: entry.name, score: entry.score, time: entry.time }),
+      }).catch(() => {});
+    }
+
+    function parseNtfyEnvelope(raw) {
+      try {
+        const env = JSON.parse(raw);
+        return typeof env.message === "string" ? JSON.parse(env.message) : env.message;
+      } catch {
+        return null;
+      }
+    }
+
+    // Pull messages cached on ntfy.sh (kept ~12h) so the projector shows
+    // results that phones published earlier, even after a refresh.
+    fetch(`https://ntfy.sh/${RESULTS_TOPIC}/json?poll=1`)
+      .then((res) => res.text())
+      .then((text) => {
+        text
+          .split("\n")
+          .filter(Boolean)
+          .forEach((line) => {
+            const entry = parseNtfyEnvelope(line);
+            if (entry) pushSessionResult(entry);
+          });
+      })
+      .catch(() => {});
+
+    // Live subscription: new results from phones appear on the projector
+    // in real time, no refresh needed.
+    if (typeof EventSource !== "undefined") {
+      const es = new EventSource(`https://ntfy.sh/${RESULTS_TOPIC}/sse`);
+      es.onmessage = (e) => {
+        const entry = parseNtfyEnvelope(e.data);
+        if (entry) pushSessionResult(entry);
+      };
     }
 
     function renderSessionResults() {
