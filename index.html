@@ -968,8 +968,9 @@
           </div>
         </div>
 
-        <div style="margin-top: 12px;">
+        <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;">
           <button id="manage-btn" class="btn-ghost" type="button">📚 Manage Questions</button>
+          <button id="clear-results-btn" class="btn-ghost btn-danger" type="button">🗑 Clear Results</button>
         </div>
 
         <!-- SESSION RESULTS - shown on the projector while the app is open -->
@@ -2852,6 +2853,7 @@
     function showNameForm() {
       $("start-btn").classList.add("hidden");
       $("manage-btn").classList.add("hidden");
+      $("clear-results-btn").classList.add("hidden");
       $("name-form").classList.remove("hidden");
       $("first-name-input").focus();
     }
@@ -2870,6 +2872,7 @@
       $("name-form").classList.add("hidden");
       $("start-btn").classList.remove("hidden");
       $("manage-btn").classList.remove("hidden");
+      $("clear-results-btn").classList.remove("hidden");
       startSession();
     }
 
@@ -2877,6 +2880,7 @@
       $("name-form").classList.add("hidden");
       $("start-btn").classList.remove("hidden");
       $("manage-btn").classList.remove("hidden");
+      $("clear-results-btn").classList.remove("hidden");
       $("first-name-input").value = "";
       $("last-name-input").value = "";
     }
@@ -2971,8 +2975,20 @@
     // messages on load and subscribes live, so results from phones appear in
     // real time without refreshing.
     const RESULTS_KEY = "marketingiq_v1_session_results_v1";
+    const RESULTS_CLEARED_KEY = "marketingiq_v1_session_results_cleared_v1";
     const RESULTS_TOPIC = "marketingiq-v1-results-9fa99d6e"; // shared classroom topic
     const sessionResults = JSON.parse(sessionStorage.getItem(RESULTS_KEY) || "[]");
+    // Timestamp (ms) after which old cached results should be ignored.
+    // Set when the teacher clears the list; survives reloads in this tab.
+    const resultsClearedAt = Number(sessionStorage.getItem(RESULTS_CLEARED_KEY) || 0);
+
+    function handleClearMessage(atMs) {
+      const at = Number(atMs) || Date.now();
+      sessionStorage.setItem(RESULTS_CLEARED_KEY, String(at));
+      sessionResults.length = 0;
+      sessionStorage.removeItem(RESULTS_KEY);
+      renderSessionResults();
+    }
 
     function newResultId() {
       return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
@@ -3010,7 +3026,10 @@
     function parseNtfyEnvelope(raw) {
       try {
         const env = JSON.parse(raw);
-        return typeof env.message === "string" ? JSON.parse(env.message) : env.message;
+        if (typeof env.message === "string") {
+          return { entry: JSON.parse(env.message), ts: Number(env.time) * 1000 };
+        }
+        return { entry: env.message, ts: Number(env.time) * 1000 };
       } catch {
         return null;
       }
@@ -3025,8 +3044,17 @@
           .split("\n")
           .filter(Boolean)
           .forEach((line) => {
-            const entry = parseNtfyEnvelope(line);
-            if (entry) pushSessionResult(entry);
+            const parsed = parseNtfyEnvelope(line);
+            if (!parsed) return;
+            const { entry, ts } = parsed;
+            if (!entry) return;
+            if (entry.type === "clear") {
+              handleClearMessage(ts || entry.at || Date.now());
+              return;
+            }
+            // Ignore results published before the last clear
+            if (ts && resultsClearedAt && ts < resultsClearedAt) return;
+            pushSessionResult(entry);
           });
       })
       .catch(() => {});
@@ -3036,8 +3064,17 @@
     if (typeof EventSource !== "undefined") {
       const es = new EventSource(`https://ntfy.sh/${RESULTS_TOPIC}/sse`);
       es.onmessage = (e) => {
-        const entry = parseNtfyEnvelope(e.data);
-        if (entry) pushSessionResult(entry);
+        const parsed = parseNtfyEnvelope(e.data);
+        if (!parsed) return;
+        const { entry, ts } = parsed;
+        if (!entry) return;
+        if (entry.type === "clear") {
+          handleClearMessage(ts || entry.at || Date.now());
+          return;
+        }
+        // Ignore results published before the last clear
+        if (ts && resultsClearedAt && ts < resultsClearedAt) return;
+        pushSessionResult(entry);
       };
     }
 
@@ -3045,6 +3082,7 @@
       const panel = $("session-results");
       const list = $("session-results-list");
       if (sessionResults.length === 0) {
+        list.innerHTML = "";
         panel.classList.add("hidden");
         return;
       }
@@ -3063,6 +3101,24 @@
           `;
         })
         .join("");
+    }
+
+    // Empty the results list. A tombstone timestamp is saved locally and
+    // published to ntfy so other open devices (and reloads of this tab)
+    // ignore results published before the clear.
+    function clearSessionResults() {
+      if (sessionResults.length === 0) return;
+      if (!confirm("Clear all session results shown on this screen?")) return;
+      const at = Date.now();
+      sessionStorage.setItem(RESULTS_CLEARED_KEY, String(at));
+      sessionResults.length = 0;
+      sessionStorage.removeItem(RESULTS_KEY);
+      fetch(`https://ntfy.sh/${RESULTS_TOPIC}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "clear", at: at }),
+      }).catch(() => {});
+      renderSessionResults();
     }
 
     function showResults() {
@@ -3450,6 +3506,7 @@
     $("name-continue-btn").addEventListener("click", continueWithName);
     $("name-back-btn").addEventListener("click", cancelNameForm);
     $("next-btn").addEventListener("click", nextQuestion);
+    $("clear-results-btn").addEventListener("click", clearSessionResults);
 
     // Pressing Enter in either name field continues to the quiz
     ["first-name-input", "last-name-input"].forEach((id) => {
