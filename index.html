@@ -950,7 +950,12 @@
             <span class="stat-label">Question bank</span>
           </div>
         </div>
-        <button id="start-btn" class="btn-primary" type="button">Start Quiz</button>
+        <!-- ACTION BUTTONS: Manage (left) | Start (center) | Clear Results (right) -->
+        <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;">
+          <button id="manage-btn" class="btn-ghost" type="button">📚 Manage Questions</button>
+          <button id="start-btn" class="btn-primary" type="button">Start Quiz</button>
+          <button id="clear-results-btn" class="btn-ghost" type="button">🗑 Clear Results</button>
+        </div>
 
         <!-- NAME FORM - students enter their name before playing -->
         <div id="name-form" class="name-form hidden">
@@ -966,11 +971,6 @@
             <button id="name-continue-btn" class="btn-primary" type="button">Start</button>
             <button id="name-back-btn" class="btn-ghost" type="button">← Back</button>
           </div>
-        </div>
-
-        <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;">
-          <button id="manage-btn" class="btn-ghost" type="button">📚 Manage Questions</button>
-          <button id="clear-results-btn" class="btn-ghost btn-danger" type="button">🗑 Clear Results</button>
         </div>
 
         <!-- SESSION RESULTS - shown on the projector while the app is open -->
