@@ -592,6 +592,45 @@
       font-size: 0.9rem;
     }
 
+    /* Bank switcher */
+    .bank-switcher {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 16px 0;
+      padding: 12px 14px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .bank-switcher-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .bank-switcher-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .bank-select {
+      flex: 1;
+      min-width: 160px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      color: var(--text);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .bank-default-hint {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
     /* Sync status */
     .sync-status {
       display: flex;
@@ -949,6 +988,10 @@
             <span id="bank-size-stat" class="stat-value">40</span>
             <span class="stat-label">Question bank</span>
           </div>
+          <div class="stat">
+            <span id="active-bank-stat" class="stat-value">—</span>
+            <span class="stat-label">Active bank</span>
+          </div>
         </div>
         <!-- ACTION BUTTONS: Manage (left) | Start (center) | Clear Results (right) -->
         <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;">
@@ -1029,6 +1072,16 @@
         </div>
 
         <!-- TEACHER SIGN-IN removed — now a dedicated signin-screen -->
+
+        <!-- BANK SWITCHER: pick which bank to view/edit and which is default -->
+        <div class="bank-switcher">
+          <label class="bank-switcher-label" for="bank-select">Question bank</label>
+          <div class="bank-switcher-row">
+            <select id="bank-select" class="bank-select"></select>
+            <button id="bank-set-default-btn" class="btn-sm" type="button" title="Use this bank for quizzes">Set as default</button>
+          </div>
+          <div id="bank-default-hint" class="bank-default-hint"></div>
+        </div>
 
         <div class="bank-toolbar">
           <span id="bank-count" class="bank-count"></span>
@@ -2841,7 +2894,13 @@
 
     // --- Quiz logic ---------------------------------------------------
     function startSession() {
-      sessionQuestions = shuffle(currentBank).slice(0, QUESTIONS_PER_SESSION);
+      const bank = activeBank();
+      const bankQs = loadBankSync(bank.id);
+      if (!bankQs.length) {
+        alert("The active question bank is empty. Please add questions or switch the default bank.");
+        return;
+      }
+      sessionQuestions = shuffle(bankQs).slice(0, QUESTIONS_PER_SESSION);
       currentIndex = 0;
       score = 0;
       correctCount = 0;
@@ -3182,13 +3241,55 @@
     }
 
     // --- Question bank management ------------------------------------------
+    // Three banks: 'default' (marketing fundamentals, 200 qs), 'bank2' and
+    // 'bank3' (both empty, teacher fills them in). Each bank is a separate
+    // file in the SAME gist so publishing updates all of them at once.
+    const GIST_ID = "9fa99d6e9bf61722ca0e20f4150a4483";
+    const GIST_API_URL = "https://api.github.com/gists/" + GIST_ID;
+
+    const BANKS = {
+      default: {
+        id: "default",
+        label: "Default (Marketing)",
+        file: "questions.json",
+        fallback: QUESTION_BANK,
+      },
+      bank2: {
+        id: "bank2",
+        label: "Bank 2",
+        file: "questions_bank2.json",
+        fallback: [],
+      },
+      bank3: {
+        id: "bank3",
+        label: "Bank 3",
+        file: "questions_bank3.json",
+        fallback: [],
+      },
+    };
+
+    const ACTIVE_BANK_KEY = "marketingiq_v1_active_bank_v1";
     const STORAGE_KEY = "marketingiq_v1_question_bank_v1";
     const MODIFIED_KEY = "marketingiq_v1_bank_modified_v1";
     const TOKEN_KEY = "marketingiq_v1_github_token_v1";
-    const GIST_ID = "9fa99d6e9bf61722ca0e20f4150a4483";
-    const GIST_RAW_URL =
-      "https://gist.githubusercontent.com/Vaselic/" + GIST_ID + "/raw/questions.json";
-    const GIST_API_URL = "https://api.github.com/gists/" + GIST_ID;
+
+    // Per-bank localStorage cache key
+    function bankStorageKey(bankId) {
+      return "marketingiq_v1_bank_" + bankId + "_v1";
+    }
+
+    function defaultBankId() {
+      const saved = localStorage.getItem(ACTIVE_BANK_KEY);
+      return BANKS[saved] ? saved : "default";
+    }
+
+    let currentBankId = defaultBankId(); // which bank is being viewed/edited
+    let currentBank = []; // questions of the viewed bank
+
+    // The bank quizzes are drawn from (default for everyone)
+    function activeBank() {
+      return BANKS[defaultBankId()];
+    }
 
     let syncMode = "local"; // 'local' | 'syncing' | 'cloud' | 'error'
     let syncError = "";
@@ -3204,12 +3305,64 @@
     function updateBankStat() {
       const stat = $("bank-size-stat");
       if (stat) stat.textContent = currentBank.length;
+      const active = $("active-bank-stat");
+      if (active) active.textContent = activeBank().label.replace(" (Marketing)", "");
     }
 
-    async function loadBank() {
+    // Populate the bank switcher dropdown from BANKS
+    function renderBankSwitcher() {
+      const sel = $("bank-select");
+      if (!sel) return;
+      sel.innerHTML = "";
+      Object.values(BANKS).forEach((b) => {
+        const opt = document.createElement("option");
+        opt.value = b.id;
+        opt.textContent = b.label;
+        if (b.id === currentBankId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+      updateDefaultHint();
+    }
+
+    function updateDefaultHint() {
+      const hint = $("bank-default-hint");
+      if (!hint) return;
+      const def = defaultBankId();
+      if (def === currentBankId) {
+        hint.textContent = "⭐ This is the default bank — students' quizzes draw from it.";
+      } else {
+        hint.textContent = `Default is "${BANKS[def].label}". Click "Set as default" to make this one the quiz bank.`;
+      }
+    }
+
+    // Switch the editor to a different bank (loads its questions)
+    function switchBank(bankId) {
+      if (!BANKS[bankId]) return;
+      currentBankId = bankId;
+      const cache = localStorage.getItem(bankStorageKey(bankId));
+      if (cache) {
+        const parsed = JSON.parse(cache);
+        currentBank = Array.isArray(parsed) ? parsed : [];
+      } else {
+        currentBank = BANKS[bankId].fallback;
+      }
+      renderBankSwitcher();
+      updateBankStat();
+      renderBank();
+    }
+
+    function setDefaultBank(bankId) {
+      if (!BANKS[bankId]) return;
+      localStorage.setItem(ACTIVE_BANK_KEY, bankId);
+      updateDefaultHint();
+      updateBankStat();
+    }
+
+    async function loadBank(bankId) {
+      bankId = bankId || currentBankId;
+      if (!BANKS[bankId]) return currentBank;
+
       // Decide whether the local bank contains un-published changes.
-      // If the user has no token and the local bank was modified, treat it as
-      // the source of truth — otherwise the cloud fetch would wipe their edits.
       const token = localStorage.getItem(TOKEN_KEY);
       const localModified = localStorage.getItem(MODIFIED_KEY);
       const hasLocalEdits = !token && localModified && localModified !== "synced";
@@ -3220,39 +3373,34 @@
         const res = await fetch(GIST_API_URL, { cache: "no-store" });
         if (!res.ok) throw new Error("HTTP " + res.status);
         const meta = await res.json();
-        const content = meta.files && meta.files["questions.json"]
-          ? meta.files["questions.json"].content
-          : null;
-        if (!content) throw new Error("No questions file in gist");
-        const cloud = JSON.parse(content);
-        if (Array.isArray(cloud) && cloud.length > 0) {
-          if (hasLocalEdits) {
-            // Keep the user's un-published local edits (e.g. questions added
-            // without a token). The cloud stays untouched until a token is set.
-            const saved = localStorage.getItem(STORAGE_KEY);
-            if (saved) {
-              const parsed = JSON.parse(saved);
-              if (Array.isArray(parsed) && parsed.length > 0) {
-                currentBank = parsed;
-              }
-            }
-            setSyncStatus("local", "📝 Showing your local edits — cloud has different questions (add a token to publish)");
-            return currentBank;
+        const fileMeta = meta.files && meta.files[BANKS[bankId].file];
+        const content = fileMeta ? fileMeta.content : null;
+        let cloud = content ? JSON.parse(content) : BANKS[bankId].fallback;
+        if (!Array.isArray(cloud)) cloud = [];
+        if (hasLocalEdits) {
+          // Keep the user's un-published local edits for this bank
+          const saved = localStorage.getItem(bankStorageKey(bankId));
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed)) currentBank = parsed;
+          } else {
+            currentBank = cloud;
           }
-          currentBank = cloud;
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(currentBank));
-          localStorage.setItem(MODIFIED_KEY, "synced");
-          setSyncStatus("cloud", "☁️ Cloud-synced — latest questions loaded");
+          setSyncStatus("local", "📝 Showing your local edits — cloud has different questions (add a token to publish)");
           return currentBank;
         }
-        throw new Error("Empty bank");
+        currentBank = cloud;
+        localStorage.setItem(bankStorageKey(bankId), JSON.stringify(currentBank));
+        localStorage.setItem(MODIFIED_KEY, "synced");
+        setSyncStatus("cloud", "☁️ Cloud-synced — latest questions loaded");
+        return currentBank;
       } catch (e) {
         // 2) Fall back to local saved bank
         try {
-          const saved = localStorage.getItem(STORAGE_KEY);
+          const saved = localStorage.getItem(bankStorageKey(bankId));
           if (saved) {
             const parsed = JSON.parse(saved);
-            if (Array.isArray(parsed) && parsed.length > 0) {
+            if (Array.isArray(parsed)) {
               currentBank = parsed;
               setSyncStatus("local", "Offline — using locally saved questions");
               return currentBank;
@@ -3261,8 +3409,8 @@
         } catch (e2) {
           console.warn("Could not read saved question bank:", e2);
         }
-        // 3) Fall back to built-in defaults
-        currentBank = QUESTION_BANK;
+        // 3) Fall back to built-in defaults (or empty for new banks)
+        currentBank = BANKS[bankId].fallback;
         setSyncStatus("error", "⚠️ Cloud unavailable — using built-in questions");
         syncError = String(e);
         return currentBank;
@@ -3271,7 +3419,7 @@
 
     function saveBank() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(currentBank));
+        localStorage.setItem(bankStorageKey(currentBankId), JSON.stringify(currentBank));
       } catch (e) {
         console.warn("Could not save question bank:", e);
         alert("Warning: could not save changes in this browser. They will be lost on reload.");
@@ -3280,12 +3428,9 @@
       // Publish to cloud if a token is set
       const token = localStorage.getItem(TOKEN_KEY);
       if (token) {
-        // Mark as modified until the publish confirms — so a reload mid-publish
-        // still keeps the local bank instead of reverting to the stale cloud.
         localStorage.setItem(MODIFIED_KEY, new Date().toISOString());
         publishBank(token);
       } else {
-        // No token: keep these edits locally so they survive reloads.
         localStorage.setItem(MODIFIED_KEY, new Date().toISOString());
         setSyncStatus("local", "Saved locally — add a GitHub token to share with everyone");
       }
@@ -3293,6 +3438,17 @@
 
     async function publishBank(token) {
       setSyncStatus("syncing", "Publishing changes to cloud…");
+      // Build the gist files payload for ALL three banks.
+      const files = {};
+      Object.values(BANKS).forEach((b) => {
+        files[b.file] = {
+          content: JSON.stringify(
+            b.id === currentBankId ? currentBank : loadBankSync(b.id),
+            null,
+            2
+          ),
+        };
+      });
       try {
         const res = await fetch(GIST_API_URL, {
           method: "PATCH",
@@ -3301,13 +3457,7 @@
             "Accept": "application/vnd.github+json",
             "Authorization": "token " + token,
           },
-          body: JSON.stringify({
-            files: {
-              "questions.json": {
-                content: JSON.stringify(currentBank, null, 2),
-              },
-            },
-          }),
+          body: JSON.stringify({ files }),
         });
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
@@ -3325,8 +3475,22 @@
       }
     }
 
+    // Synchronously read a bank from localStorage cache (for publishing all banks)
+    function loadBankSync(bankId) {
+      const saved = localStorage.getItem(bankStorageKey(bankId));
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) return parsed;
+        } catch (e) {
+          /* ignore */
+        }
+      }
+      return BANKS[bankId].fallback;
+    }
+
     async function refreshBank() {
-      await loadBank();
+      await loadBank(currentBankId);
       renderBank();
     }
 
@@ -3354,8 +3518,9 @@
     }
 
     function resetBank() {
-      if (confirm("Reset the question bank to the original 40 default questions? Your changes will be lost.")) {
-        currentBank = [...QUESTION_BANK];
+      const label = BANKS[currentBankId].label;
+      if (confirm(`Reset "${label}" to its original questions? Your changes will be lost.`)) {
+        currentBank = [...BANKS[currentBankId].fallback];
         saveBank();
         renderBank();
       }
@@ -3534,6 +3699,8 @@
 
     $("bank-add-btn").addEventListener("click", () => openEditor(-1));
     $("bank-refresh-btn").addEventListener("click", () => refreshBank());
+    $("bank-select").addEventListener("change", (e) => switchBank(e.target.value));
+    $("bank-set-default-btn").addEventListener("click", () => setDefaultBank(currentBankId));
     $("token-save-btn").addEventListener("click", () => {
       const val = $("token-input").value.trim();
       if (!val) {
@@ -3570,9 +3737,8 @@
     });
 
     // --- Init ------------------------------------------------------------
-    let currentBank = QUESTION_BANK;
-
-    loadBank().then(() => {
+    renderBankSwitcher();
+    loadBank(currentBankId).then(() => {
       updateBankStat();
       renderBank();
     });
