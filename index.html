@@ -3261,7 +3261,7 @@
     const BANKS = {
       default: {
         id: "default",
-        label: "Default (Marketing)",
+        label: "Marketing",
         file: "questions.json",
         fallback: QUESTION_BANK,
       },
@@ -3326,7 +3326,7 @@
       const stat = $("bank-size-stat");
       if (stat) stat.textContent = currentBank.length;
       const active = $("active-bank-stat");
-      if (active) active.textContent = activeBank().label.replace(" (Marketing)", "");
+      if (active) active.textContent = activeBank().label;
     }
 
     // Populate the bank switcher dropdown from BANKS
