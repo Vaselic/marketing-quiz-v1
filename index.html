@@ -2893,9 +2893,20 @@
     }
 
     // --- Quiz logic ---------------------------------------------------
-    function startSession() {
+    async function startSession() {
+      // Wait for the initial bank load so the active bank (which may have
+      // been set from the cloud) and its questions are ready.
+      if (bankLoadPromise) {
+        try { await bankLoadPromise; } catch (e) { /* ignore */ }
+      }
       const bank = activeBank();
-      const bankQs = loadBankSync(bank.id);
+      let bankQs = loadBankSync(bank.id);
+      if (!bankQs.length) {
+        // Not cached yet — pull from the cloud once (e.g. a phone that never
+        // fetched this bank before).
+        try { await loadBank(bank.id); } catch (e) { /* ignore */ }
+        bankQs = loadBankSync(bank.id);
+      }
       if (!bankQs.length) {
         alert("The active question bank is empty. Please add questions or switch the default bank.");
         return;
@@ -3272,10 +3283,16 @@
     const STORAGE_KEY = "marketingiq_v1_question_bank_v1";
     const MODIFIED_KEY = "marketingiq_v1_bank_modified_v1";
     const TOKEN_KEY = "marketingiq_v1_github_token_v1";
+    const CONFIG_FILE = "config.json"; // gist file holding the SHARED default bank
 
     // Per-bank localStorage cache key
     function bankStorageKey(bankId) {
       return "marketingiq_v1_bank_" + bankId + "_v1";
+    }
+
+    // Per-bank "has un-published local edits" key
+    function bankModifiedKey(bankId) {
+      return "marketingiq_v1_bank_" + bankId + "_modified_v1";
     }
 
     function defaultBankId() {
@@ -3285,6 +3302,9 @@
 
     let currentBankId = defaultBankId(); // which bank is being viewed/edited
     let currentBank = []; // questions of the viewed bank
+    let userSwitchedBank = false; // true once the teacher picks a bank in the dropdown
+    let bankLoadPromise = null; // the in-flight initial bank load
+    let cloudDefaultRead = null; // default bank last read from the cloud config
 
     // The bank quizzes are drawn from (default for everyone)
     function activeBank() {
@@ -3339,33 +3359,89 @@
     function switchBank(bankId) {
       if (!BANKS[bankId]) return;
       currentBankId = bankId;
+      userSwitchedBank = true;
       const cache = localStorage.getItem(bankStorageKey(bankId));
       if (cache) {
-        const parsed = JSON.parse(cache);
-        currentBank = Array.isArray(parsed) ? parsed : [];
+        try {
+          const parsed = JSON.parse(cache);
+          currentBank = Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          currentBank = BANKS[bankId].fallback;
+        }
       } else {
         currentBank = BANKS[bankId].fallback;
+        // No local copy yet — pull it from the cloud so a bank with real
+        // questions is not shown as empty (e.g. first open in a new browser).
+        loadBank(bankId).then(() => {
+          updateBankStat();
+          renderBank();
+        });
       }
       renderBankSwitcher();
       updateBankStat();
       renderBank();
     }
 
-    function setDefaultBank(bankId) {
+    // Publish the SHARED default-bank choice (config.json) to the cloud gist
+    async function publishConfig(token, bankId) {
+      try {
+        const res = await fetch(GIST_API_URL, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/vnd.github+json",
+            "Authorization": "token " + token,
+          },
+          body: JSON.stringify({
+            files: {
+              [CONFIG_FILE]: {
+                content: JSON.stringify({ default: bankId }, null, 2),
+              },
+            },
+          }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.message || "HTTP " + res.status);
+        }
+        cloudDefaultRead = bankId;
+        return true;
+      } catch (e) {
+        console.error("Publish default failed:", e);
+        return false;
+      }
+    }
+
+    async function setDefaultBank(bankId) {
       if (!BANKS[bankId]) return;
       localStorage.setItem(ACTIVE_BANK_KEY, bankId);
       updateDefaultHint();
       updateBankStat();
+      const token = localStorage.getItem(TOKEN_KEY);
+      if (token) {
+        setSyncStatus("syncing", "Publishing default bank to cloud…");
+        const ok = await publishConfig(token, bankId);
+        if (ok) {
+          setSyncStatus("cloud", "☁️ Default bank published — every device will now use \"" + BANKS[bankId].label + "\"");
+        } else {
+          setSyncStatus("error", "⚠️ Could not publish the default bank — it is saved in this browser only");
+          alert("Could not publish the default bank to the cloud. It is saved in this browser only.");
+        }
+      } else {
+        setSyncStatus("local", "Default saved in this browser only — sign in to share it with all devices");
+      }
     }
 
     async function loadBank(bankId) {
       bankId = bankId || currentBankId;
       if (!BANKS[bankId]) return currentBank;
 
-      // Decide whether the local bank contains un-published changes.
+      // Decide whether ANY bank has un-published local changes (no token).
       const token = localStorage.getItem(TOKEN_KEY);
-      const localModified = localStorage.getItem(MODIFIED_KEY);
-      const hasLocalEdits = !token && localModified && localModified !== "synced";
+      const hasAnyLocalEdits = !token && Object.values(BANKS).some((b) => {
+        const m = localStorage.getItem(bankModifiedKey(b.id));
+        return m && m !== "synced";
+      });
 
       // 1) Try cloud (gist) — the freshest source when we can publish to it
       try {
@@ -3373,26 +3449,61 @@
         const res = await fetch(GIST_API_URL, { cache: "no-store" });
         if (!res.ok) throw new Error("HTTP " + res.status);
         const meta = await res.json();
-        const fileMeta = meta.files && meta.files[BANKS[bankId].file];
-        const content = fileMeta ? fileMeta.content : null;
-        let cloud = content ? JSON.parse(content) : BANKS[bankId].fallback;
-        if (!Array.isArray(cloud)) cloud = [];
-        if (hasLocalEdits) {
-          // Keep the user's un-published local edits for this bank
-          const saved = localStorage.getItem(bankStorageKey(bankId));
-          if (saved) {
+
+        // 1a) Read the SHARED default bank from config.json — the source of
+        //     truth for EVERY device (teacher + students).
+        const cfgFile = meta.files && meta.files[CONFIG_FILE];
+        if (cfgFile && cfgFile.content) {
+          try {
+            const cfg = JSON.parse(cfgFile.content);
+            if (cfg && BANKS[cfg.default]) {
+              cloudDefaultRead = cfg.default;
+              localStorage.setItem(ACTIVE_BANK_KEY, cfg.default);
+            }
+          } catch (e) {
+            /* ignore malformed config */
+          }
+        }
+
+        // 1b) Cache every bank present in the gist, so switching banks never
+        //     shows an empty list when the cloud actually has questions.
+        Object.values(BANKS).forEach((b) => {
+          const fileMeta = meta.files && meta.files[b.file];
+          const content = fileMeta ? fileMeta.content : null;
+          if (!content) return; // file not in gist yet → keep current cache/fallback
+          let cloud = null;
+          try {
+            cloud = JSON.parse(content);
+          } catch (e) {
+            cloud = null;
+          }
+          if (Array.isArray(cloud)) {
+            // Never overwrite local caches while any bank has un-published edits.
+            if (!hasAnyLocalEdits) {
+              localStorage.setItem(bankStorageKey(b.id), JSON.stringify(cloud));
+            }
+          }
+        });
+
+        // 1c) Show the viewed bank from its (now updated) local cache.
+        const saved = localStorage.getItem(bankStorageKey(bankId));
+        if (saved) {
+          try {
             const parsed = JSON.parse(saved);
             if (Array.isArray(parsed)) currentBank = parsed;
-          } else {
-            currentBank = cloud;
+          } catch (e2) {
+            currentBank = BANKS[bankId].fallback;
           }
-          setSyncStatus("local", "📝 Showing your local edits — cloud has different questions (add a token to publish)");
-          return currentBank;
+        } else {
+          currentBank = BANKS[bankId].fallback;
         }
-        currentBank = cloud;
-        localStorage.setItem(bankStorageKey(bankId), JSON.stringify(currentBank));
-        localStorage.setItem(MODIFIED_KEY, "synced");
-        setSyncStatus("cloud", "☁️ Cloud-synced — latest questions loaded");
+
+        if (hasAnyLocalEdits) {
+          setSyncStatus("local", "📝 Showing your local edits — cloud has different questions (add a token to publish)");
+        } else {
+          localStorage.setItem(bankModifiedKey(bankId), "synced");
+          setSyncStatus("cloud", "☁️ Cloud-synced — latest questions loaded");
+        }
         return currentBank;
       } catch (e) {
         // 2) Fall back to local saved bank
@@ -3422,16 +3533,16 @@
         localStorage.setItem(bankStorageKey(currentBankId), JSON.stringify(currentBank));
       } catch (e) {
         console.warn("Could not save question bank:", e);
-        alert("Warning: could not save changes in this browser. They will be lost on reload.");
+        alert("Warning: could not save changes in this browser. They will be lost on reload.")
       }
       updateBankStat();
       // Publish to cloud if a token is set
       const token = localStorage.getItem(TOKEN_KEY);
       if (token) {
-        localStorage.setItem(MODIFIED_KEY, new Date().toISOString());
+        localStorage.setItem(bankModifiedKey(currentBankId), new Date().toISOString());
         publishBank(token);
       } else {
-        localStorage.setItem(MODIFIED_KEY, new Date().toISOString());
+        localStorage.setItem(bankModifiedKey(currentBankId), new Date().toISOString());
         setSyncStatus("local", "Saved locally — add a GitHub token to share with everyone");
       }
     }
@@ -3464,6 +3575,9 @@
           throw new Error(err.message || "HTTP " + res.status);
         }
         // Published successfully — cloud is now the source of truth again.
+        Object.values(BANKS).forEach((b) => {
+          localStorage.setItem(bankModifiedKey(b.id), "synced");
+        });
         localStorage.setItem(MODIFIED_KEY, "synced");
         setSyncStatus("cloud", "☁️ Published — everyone will see this bank next session");
         return true;
@@ -3499,7 +3613,7 @@
       if (!trimmed) {
         localStorage.removeItem(TOKEN_KEY);
         // Keep the current local bank as source of truth after removing token.
-        localStorage.setItem(MODIFIED_KEY, new Date().toISOString());
+        localStorage.setItem(bankModifiedKey(currentBankId), new Date().toISOString());
         setSyncStatus("local", "Token removed — changes stay local only");
         return;
       }
@@ -3738,9 +3852,34 @@
 
     // --- Init ------------------------------------------------------------
     renderBankSwitcher();
-    loadBank(currentBankId).then(() => {
+    bankLoadPromise = loadBank(currentBankId);
+    bankLoadPromise.then(() => {
+      // Follow the cloud default for the initial bank view, unless the
+      // teacher switched banks manually in this session.
+      if (!userSwitchedBank && defaultBankId() !== currentBankId) {
+        currentBankId = defaultBankId();
+        const cache = localStorage.getItem(bankStorageKey(currentBankId));
+        if (cache) {
+          try {
+            const parsed = JSON.parse(cache);
+            currentBank = Array.isArray(parsed) ? parsed : [];
+          } catch (e) {
+            currentBank = BANKS[currentBankId].fallback;
+          }
+        } else {
+          currentBank = BANKS[currentBankId].fallback;
+        }
+      }
       updateBankStat();
       renderBank();
+      // Self-heal: if signed in and the cloud has NO default bank published,
+      // publish our non-default choice so every device follows it. (A fresh
+      // browser with the default "default" choice does NOT publish — that
+      // would clobber the teacher's choice made in another browser.)
+      const token = localStorage.getItem(TOKEN_KEY);
+      if (token && cloudDefaultRead === null && defaultBankId() !== "default") {
+        publishConfig(token, defaultBankId());
+      }
     });
 
     // Show start screen on load. On small screens (students who scanned the
